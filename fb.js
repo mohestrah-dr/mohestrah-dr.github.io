@@ -1,0 +1,101 @@
+/* Firebase layer: sign-in by name + 6-digit code, and the same small db/user/assets API the app uses */
+import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import{getFirestore,doc,collection,onSnapshot,setDoc,getDoc,arrayUnion,arrayRemove}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{FIREBASE_CONFIG}from'./config.js';
+
+const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),fs=getFirestore(app);
+const $=i=>document.getElementById(i);
+const DOMAIN='@estraha.app';
+const wrap=s=>({exists:s.exists(),data:()=>s.data()});
+const pinOk=p=>/^\d{6}$/.test(p);
+const err=e=>({'auth/invalid-credential':'الرقم السري غير صحيح.','auth/wrong-password':'الرقم السري غير صحيح.','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً ثم حاول مرة أخرى.','auth/network-request-failed':'لا يوجد اتصال بالإنترنت.','auth/requires-recent-login':'لأمانك، اخرج وادخل مرة أخرى ثم غيّر الرقم.','permission-denied':'ليس لديك صلاحية.'}[e?.code]||e?.message||'حدث خطأ.');
+
+let pub=null;
+onSnapshot(doc(fs,'pub/members'),s=>{pub=s.exists()?s.data():null;fillLogin()},()=>{});
+
+function fillLogin(){
+  $('lgWait').hidden=true;const setup=!pub||!pub.owner;
+  $('lgSetup').hidden=!setup;$('lgForm').hidden=setup;
+  if(setup)return;
+  $('lgName').textContent=pub.name||'الاستراحة';
+  const sel=$('lgWho'),cur=sel.value||localStorage.getItem('estraha.who')||'';
+  const list=(pub.list||[]).filter(m=>pub.login?.[m.id]);
+  sel.innerHTML='<option value="">اختر اسمك</option>'+list.map(m=>'<option value="'+m.id.replace(/"/g,'')+'">'+m.name.replace(/</g,'&lt;')+'</option>').join('');
+  sel.value=list.some(m=>m.id===cur)?cur:'';
+}
+$('lgForm').onsubmit=async e=>{
+  e.preventDefault();const mid=$('lgWho').value,pin=$('lgPin').value.trim();
+  $('lgErr').hidden=true;
+  if(!mid)return showErr('اختر اسمك.');if(!pinOk(pin))return showErr('الرقم السري 6 أرقام.');
+  $('lgBtn').disabled=true;
+  try{await signInWithEmailAndPassword(auth,pub.login[mid],pin);try{localStorage.setItem('estraha.who',mid)}catch{}}
+  catch(x){showErr(err(x))}
+  $('lgBtn').disabled=false;
+};
+const showErr=t=>{$('lgErr').textContent=t;$('lgErr').hidden=false};
+
+/* first run: the owner loads the data file, picks his name and sets his code */
+let seed=null;
+$('suFile').onchange=async()=>{
+  const f=$('suFile').files[0];if(!f)return;
+  try{seed=JSON.parse(await f.text());const ms=seed.adm?.members?.v||[];
+    $('suWho').innerHTML=ms.map(m=>'<option value="'+m.id+'">'+String(m.name).replace(/</g,'&lt;')+'</option>').join('');$('suWhoRow').hidden=false}
+  catch{seed=null;$('suErr').textContent='الملف غير صالح.';$('suErr').hidden=false}
+};
+$('suGo').onclick=async()=>{
+  const pin=$('suPin').value.trim(),pin2=$('suPin2').value.trim(),e=t=>{$('suErr').textContent=t;$('suErr').hidden=false};
+  if(!seed)return e('اختر ملف البيانات أولاً.');if(!pinOk(pin))return e('الرقم السري 6 أرقام.');if(pin!==pin2)return e('الرقمان غير متطابقين.');
+  const mid=$('suWho').value;$('suGo').disabled=true;
+  try{
+    const email=mid+'-'+Date.now().toString(36)+DOMAIN;
+    const {user}=await createUserWithEmailAndPassword(auth,email,pin);
+    await setDoc(doc(fs,'admin/owner'),{uid:user.uid});
+    await setDoc(doc(fs,'admin/access'),{uids:[user.uid]});
+    const at=Date.now(),adm={...(seed.adm||{})};
+    for(const k of Object.keys(adm))if(k.startsWith('link.')||k.startsWith('rej.'))delete adm[k];
+    adm['link.'+mid]={v:user.uid,at};
+    await setDoc(doc(fs,'admin/ops'),{adm});
+    await setDoc(doc(fs,'admin/admins'),{mids:seed.admins||[]});
+    const ms=adm.members?.v||[];
+    await setDoc(doc(fs,'pub/members'),{owner:true,name:adm['set.name']?.v||'الاستراحة',list:ms.map(m=>({id:m.id,name:m.name})),login:{[mid]:email}});
+    try{localStorage.setItem('estraha.who',mid)}catch{}
+  }catch(x){e(err(x));$('suGo').disabled=false}
+};
+
+/* app API */
+let ownerUid=null,ready=null;
+const db={
+  doc:p=>({onSnapshot:(cb,eb)=>onSnapshot(doc(fs,p),s=>cb(wrap(s)),eb),set:d=>setDoc(doc(fs,p),d),get:async()=>wrap(await getDoc(doc(fs,p)))}),
+  collection:c=>({onSnapshot:(cb,eb)=>onSnapshot(collection(fs,c),s=>cb({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))}),eb)})
+};
+const user={isOwner:async()=>!!ownerUid&&ownerUid===auth.currentUser?.uid,id:async()=>auth.currentUser?.uid||null,profiles:async()=>({})};
+const assets={upload:async blob=>{
+  const data=await new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=j;fr.readAsDataURL(blob)});
+  if(data.length>850000)throw new Error('الصورة كبيرة جداً، صوّرها من مسافة أقرب أو بدقة أقل.');
+  const id='pf'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  await setDoc(doc(fs,'proofs/'+id),{data,by:auth.currentUser.uid,at:Date.now()});return{id}}};
+const proofCache={};
+window.__proof=id=>proofCache[id]||(proofCache[id]=getDoc(doc(fs,'proofs/'+id)).then(s=>s.exists()?s.data().data:''));
+
+/* owner tools: make or replace a member's code, keep the login list in sync */
+const second=initializeApp(FIREBASE_CONFIG,'second'),auth2=getAuth(second);
+window.__fbNewLogin=async(mid,oldUid)=>{
+  const pin=String(Math.floor(100000+Math.random()*900000)),email=mid+'-'+Date.now().toString(36)+DOMAIN;
+  const {user:u}=await createUserWithEmailAndPassword(auth2,email,pin);await signOut(auth2);
+  await setDoc(doc(fs,'admin/access'),{uids:arrayUnion(u.uid)},{merge:true});
+  if(oldUid&&oldUid!==ownerUid)await setDoc(doc(fs,'admin/access'),{uids:arrayRemove(oldUid)},{merge:true});
+  await setDoc(doc(fs,'pub/members'),{login:{[mid]:email}},{merge:true});
+  return{uid:u.uid,pin};
+};
+window.__fbSyncNames=(name,list)=>setDoc(doc(fs,'pub/members'),{name,list},{merge:true});
+window.__fbLogins=()=>pub?.login||{};
+window.__fbChangePin=async pin=>{if(!pinOk(pin))throw new Error('الرقم السري 6 أرقام.');try{await updatePassword(auth.currentUser,pin)}catch(x){throw new Error(err(x))}};
+window.__fbSignOut=()=>signOut(auth).then(()=>location.reload());
+
+onAuthStateChanged(auth,async u=>{
+  $('login').hidden=!!u;document.body.classList.toggle('locked',!u);
+  if(!u)return;
+  try{const o=await getDoc(doc(fs,'admin/owner'));ownerUid=o.exists()?o.data().uid:null}catch{ownerUid=null}
+  window.__fbResolve(n=>n==='db'?db:n==='user'?user:n==='assets'?assets:null);
+});
