@@ -692,7 +692,7 @@ const FX={};
 function loadFx(k){
   const box=$('dFx');if(!k){box.hidden=true;return}
   box.hidden=false;
-  const show=list=>{if(S.sel!==k)return;box.innerHTML='<h5>المباريات في هذا اليوم</h5>'+(list==null?'<p class="amt">تعذّر جلب جدول المباريات الآن.</p>':list.length?'<ul class="lines fx">'+list.map(m=>'<li><span class="fxt">'+esc(new Date(m.t).toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'}))+'</span><span class="nm">'+(m.sport==='tennis'?'🎾 ':'')+esc(m.home)+' <span class="vs">×</span> '+esc(m.away)+(m.score&&m.state!=='pre'?' <b>'+esc(m.score)+'</b>':'')+'<small>'+esc(m.comp)+(m.final&&!/النهائي/.test(m.comp)?' · نهائي':'')+(m.state==='in'?' · <b class="live">مباشر'+(m.status?' '+esc(m.status):'')+'</b>':m.status?' · '+esc(m.status):'')+'</small></span></li>').join('')+'</ul>':'<p class="amt">لا توجد مباريات للهلال أو النصر أو مانشستر يونايتد أو توتنهام أو ريال مدريد أو برشلونة، ولا مباريات أبطال أوروبا أو نهائيات سعودية، ولا مباريات تنس مهمة.</p>')};
+  const show=list=>{if(S.sel!==k)return;box.innerHTML='<h5>المباريات في هذا اليوم</h5>'+(list==null?'<p class="amt">تعذّر جلب جدول المباريات الآن.</p>':list.length?'<ul class="lines fx">'+list.map(m=>'<li><span class="fxt">'+esc(new Date(m.t).toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'}))+'</span><span class="nm">'+(m.sport==='tennis'?'🎾 ':'')+esc(m.home)+' <span class="vs">×</span> '+esc(m.away)+(m.score&&m.state!=='pre'?' <b>'+esc(m.score)+'</b>':'')+'<small>'+esc(m.comp)+(m.final&&!/النهائي/.test(m.comp)?' · نهائي':'')+(m.state==='in'?' · <b class="live">مباشر'+(m.status?' '+esc(m.status):'')+'</b>':m.status?' · '+esc(m.status):'')+'</small></span></li>').join('')+'</ul>':'<p class="amt">لا توجد مباريات للهلال أو النصر أو مانشستر يونايتد أو توتنهام أو ريال مدريد أو برشلونة، ولا أدوار ربع ونصف ونهائي أبطال أوروبا وآسيا، ولا نهائيات سعودية، ولا مباريات تنس مهمة.</p>')};
   if(k in FX)return show(FX[k]);
   box.innerHTML='<h5>المباريات في هذا اليوم</h5><p class="amt">جارٍ التحميل…</p>';
   fetch(API+'/fixtures?date='+k.replace(/-/g,'')).then(r=>r.ok?r.json():null).then(j=>{FX[k]=j?j.matches:null;show(FX[k])}).catch(()=>{FX[k]=null;show(null)});
@@ -1362,7 +1362,6 @@ const EV=[
   {d:'2027-01-17',ic:'🎾',title:'انطلاق القرعة الرئيسية لبطولة أستراليا المفتوحة',sub:'حتى 31 يناير'},
   {d:'2027-01-27',t:'22:00',ic:'💵',title:'قرار الفيدرالي الأمريكي بشأن الفائدة',sub:'يليه المؤتمر الصحفي لرئيس الفيدرالي بعد نصف ساعة'},
   {d:'2027-01-29',ic:'🎾',title:'نصف نهائي الرجال في أستراليا المفتوحة'},
-  {d:'2027-01-30',t:'11:30',ic:'🎾',title:'نهائي السيدات في أستراليا المفتوحة'},
   {d:'2027-01-31',t:'11:30',ic:'🎾',title:'نهائي الرجال في أستراليا المفتوحة'},
   {d:'2027-02-05',ic:'🐎',title:'كأس السعودية لسباقات الخيل',sub:'يومي 5 و6 فبراير في ميدان الملك عبدالعزيز بالرياض'},
   {d:'2027-02-06',ic:'🐎',title:'كأس السعودية لسباقات الخيل (اليوم الثاني)'},
