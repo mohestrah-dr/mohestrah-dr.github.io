@@ -168,6 +168,7 @@ b.dim{color:var(--mute);font-weight:500}
 .pbal{text-align:center;background:var(--bg);border-radius:12px;padding:10px 16px;flex:none}.pbal small{display:block;color:var(--mute);font-size:12px}.pbal b{font-size:24px;font-variant-numeric:tabular-nums}
 .pbal.pos b,.pstat.pos{color:var(--green)}.pbal.neg b,.pstat.neg{color:var(--red)}.pstat{margin:12px 0 0;font-weight:600}
 #pMonths .st{margin-top:0}
+.live{color:var(--red)}.evadd{margin-top:8px}.evadd summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}#dEv li button{flex:none}
 </style>
 <script>try{const t=localStorage.getItem('estraha.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 <script>window.__fbReady=new Promise(r=>window.__fbResolve=r);window.claude={use:n=>window.__fbReady.then(f=>f(n))};</script>
@@ -305,6 +306,7 @@ b.dim{color:var(--mute);font-weight:500}
       <input id="dNote" placeholder="ملاحظة (اختياري): عزيمة، جلسة عائلية…" maxlength="80">
       <button class="pri" id="dBook">اطلب حجز هذا اليوم</button>
     </div>
+    <div id="dEv" class="fxbox" hidden></div>
     <div id="dFx" class="fxbox" hidden></div>
     <div class="vote" id="dVote" hidden>
       <p id="vNow"></p>
@@ -476,7 +478,7 @@ function render(){
   $('tabS').hidden=!st.isAdmin;$('tabP').hidden=!st.myMid;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions(days);{const sig=JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}
+  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions(days);{const sig=JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
 }
 function renderWho(){
   const w=$('who');
@@ -690,7 +692,7 @@ const FX={};
 function loadFx(k){
   const box=$('dFx');if(!k){box.hidden=true;return}
   box.hidden=false;
-  const show=list=>{if(S.sel!==k)return;box.innerHTML='<h5>المباريات في هذا اليوم</h5>'+(list==null?'<p class="amt">تعذّر جلب جدول المباريات الآن.</p>':list.length?'<ul class="lines fx">'+list.map(m=>'<li><span class="fxt">'+esc(new Date(m.t).toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'}))+'</span><span class="nm">'+esc(m.home)+' <span class="vs">×</span> '+esc(m.away)+(m.score&&m.state!=='pre'?' <b>'+esc(m.score)+'</b>':'')+'<small>'+esc(m.comp)+(m.final?' · نهائي':'')+'</small></span></li>').join('')+'</ul>':'<p class="amt">لا توجد مباريات للهلال أو النصر أو مانشستر يونايتد أو توتنهام، ولا مباريات أبطال أوروبا أو نهائيات في السعودية.</p>')};
+  const show=list=>{if(S.sel!==k)return;box.innerHTML='<h5>المباريات في هذا اليوم</h5>'+(list==null?'<p class="amt">تعذّر جلب جدول المباريات الآن.</p>':list.length?'<ul class="lines fx">'+list.map(m=>'<li><span class="fxt">'+esc(new Date(m.t).toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'}))+'</span><span class="nm">'+(m.sport==='tennis'?'🎾 ':'')+esc(m.home)+' <span class="vs">×</span> '+esc(m.away)+(m.score&&m.state!=='pre'?' <b>'+esc(m.score)+'</b>':'')+'<small>'+esc(m.comp)+(m.final&&!/النهائي/.test(m.comp)?' · نهائي':'')+(m.state==='in'?' · <b class="live">مباشر'+(m.status?' '+esc(m.status):'')+'</b>':m.status?' · '+esc(m.status):'')+'</small></span></li>').join('')+'</ul>':'<p class="amt">لا توجد مباريات للهلال أو النصر أو مانشستر يونايتد أو توتنهام أو ريال مدريد أو برشلونة، ولا مباريات أبطال أوروبا أو نهائيات سعودية، ولا مباريات تنس مهمة.</p>')};
   if(k in FX)return show(FX[k]);
   box.innerHTML='<h5>المباريات في هذا اليوم</h5><p class="amt">جارٍ التحميل…</p>';
   fetch(API+'/fixtures?date='+k.replace(/-/g,'')).then(r=>r.ok?r.json():null).then(j=>{FX[k]=j?j.matches:null;show(FX[k])}).catch(()=>{FX[k]=null;show(null)});
@@ -1353,6 +1355,44 @@ const pBusy=async(id,label,fn)=>{const b=$(id),err=$('pErr');if(b.disabled||!st.
 $('pPdf').onclick=()=>pBusy('pPdf','تقرير PDF',async()=>{const{cv,D}=await drawProfile(),jb=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));
   await shareOrDownload(pdfFromJpeg(await toBytes(jb),595,Math.round(595*cv.height/cv.width),cv.width,cv.height),'كشف '+D.name+' '+D.cur+'.pdf')});
 $('pImg').onclick=()=>pBusy('pImg','صورة',async()=>{const{cv,D}=await drawProfile(),b=await new Promise(r=>cv.toBlob(r,'image/png'));await shareOrDownload(b,'كشف '+D.name+' '+D.cur+'.png')});
+/* ---------- events of the day: a short verified list + events the owner/admins add ---------- */
+const EV=[
+  ...['2026-12-01','2027-01-09'].length&&(()=>{const o=[];for(let d=new Date('2026-12-01T12:00:00'),e=new Date('2027-01-09T12:00:00');d<=e;d.setDate(d.getDate()+1))o.push({d:dk(d),t:'21:00',ic:'🐪',title:'مجلس الصياهد على قناة الصحراء',sub:'من مهرجان الملك عبدالعزيز للإبل (النسخة 11). الوقت حسب النسخ السابقة، وموعد ختام المهرجان لم يُعلن رسمياً'});return o})(),
+  {d:'2027-01-18',ic:'🌍',title:'بداية منتدى دافوس الاقتصادي العالمي',sub:'من 18 إلى 22 يناير'},
+  {d:'2027-01-17',ic:'🎾',title:'انطلاق القرعة الرئيسية لبطولة أستراليا المفتوحة',sub:'حتى 31 يناير'},
+  {d:'2027-01-27',t:'22:00',ic:'💵',title:'قرار الفيدرالي الأمريكي بشأن الفائدة',sub:'يليه المؤتمر الصحفي لرئيس الفيدرالي بعد نصف ساعة'},
+  {d:'2027-01-29',ic:'🎾',title:'نصف نهائي الرجال في أستراليا المفتوحة'},
+  {d:'2027-01-30',t:'11:30',ic:'🎾',title:'نهائي السيدات في أستراليا المفتوحة'},
+  {d:'2027-01-31',t:'11:30',ic:'🎾',title:'نهائي الرجال في أستراليا المفتوحة'},
+  {d:'2027-02-05',ic:'🐎',title:'كأس السعودية لسباقات الخيل',sub:'يومي 5 و6 فبراير في ميدان الملك عبدالعزيز بالرياض'},
+  {d:'2027-02-06',ic:'🐎',title:'كأس السعودية لسباقات الخيل (اليوم الثاني)'},
+  {d:'2027-02-06',ic:'🌙',title:'ليلة تحري هلال رمضان (متوقع)',sub:'حسب تقويم أم القرى'},
+  {d:'2027-02-08',ic:'🌙',title:'أول أيام رمضان (متوقع)',sub:'حسب تقويم أم القرى، ويثبت بإعلان المحكمة العليا'},
+  {d:'2027-02-15',t:'02:30',ic:'🏈',title:'السوبر بول 61',sub:'فجر الاثنين بتوقيت الرياض'},
+  {d:'2027-02-22',ic:'🇸🇦',title:'يوم التأسيس'},
+  {d:'2027-03-09',ic:'🎉',title:'عيد الفطر (متوقع)',sub:'حسب تقويم أم القرى'},
+  {d:'2027-03-12',ic:'🐎',title:'أمسية كؤوس المؤسس الملك عبدالعزيز للخيل'},
+  {d:'2027-03-17',t:'21:00',ic:'💵',title:'قرار الفيدرالي الأمريكي بشأن الفائدة',sub:'مع توقعات الأعضاء الاقتصادية، ويليه المؤتمر الصحفي'},
+  {d:'2027-04-28',t:'21:00',ic:'💵',title:'قرار الفيدرالي الأمريكي بشأن الفائدة'},
+  {d:'2027-06-09',t:'21:00',ic:'💵',title:'قرار الفيدرالي الأمريكي بشأن الفائدة',sub:'مع توقعات الأعضاء الاقتصادية'},
+  {d:'2027-07-28',t:'21:00',ic:'💵',title:'قرار الفيدرالي الأمريكي بشأن الفائدة'},
+  {d:'2027-09-15',t:'21:00',ic:'💵',title:'قرار الفيدرالي الأمريكي بشأن الفائدة',sub:'مع توقعات الأعضاء الاقتصادية'},
+  {d:'2027-11-17',t:'22:00',ic:'💵',title:'قرار الفيدرالي الأمريكي بشأن الفائدة',sub:'آخر قرار في 2027 بعد تعديل الجدول'}
+];
+function dayEvents(k){
+  const man=[];for(const key in st.lat)if(key.startsWith('ev.')){const v=st.lat[key].v;if(v&&v.date===k&&v.title)man.push({id:key.slice(3),t:v.time||'',ic:'📌',title:v.title,sub:v.note||'',man:1})}
+  return [...EV.filter(e=>e.d===k),...man].sort((a,b)=>(a.t||'99').localeCompare(b.t||'99'));
+}
+const t12=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' ص':' م')};
+function renderEv(k){
+  const box=$('dEv');if(!box)return;if(!k){box.hidden=true;return}
+  const list=dayEvents(k),adm=st.isAdmin;
+  box.hidden=!list.length&&!adm;
+  box.innerHTML='<h5>أحداث هذا اليوم</h5>'+(list.length?'<ul class="lines fx">'+list.map(e=>'<li><span class="fxt">'+(e.t?esc(t12(e.t)):'طوال اليوم')+'</span><span class="nm">'+e.ic+' '+esc(e.title)+(e.sub?'<small>'+esc(e.sub)+'</small>':'')+'</span>'+(e.man&&adm?'<button data-evdel="'+esc(e.id)+'">حذف</button>':'')+'</li>').join('')+'</ul>':'<p class="amt">لا توجد أحداث مسجّلة لهذا اليوم.</p>')
+    +(adm?'<details class="evadd"><summary>إضافة حدث مهم لهذا اليوم</summary><div class="row"><input id="evTitle" maxlength="90" placeholder="مثال: لقاء ولي العهد على قناة العربية"><input id="evTime" type="time" style="max-width:8.5em"></div><div class="row"><input id="evNote" maxlength="90" placeholder="تفاصيل (اختياري): القناة أو المكان"><button class="pri" id="evAdd">إضافة</button></div></details>':'');
+  if(adm){$('evAdd').onclick=()=>{const title=$('evTitle').value.trim();if(!title)return;adminSet({['ev.'+Date.now().toString(36)]:{date:k,time:$('evTime').value||'',title,note:$('evNote').value.trim()}})}}
+}
+$('dEv').onclick=e=>{const b=e.target.closest('[data-evdel]');if(b&&st.isAdmin)adminSet({['ev.'+b.dataset.evdel]:null})};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
