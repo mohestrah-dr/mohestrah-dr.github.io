@@ -160,14 +160,6 @@ b.dim{color:var(--mute);font-weight:500}
 .bigpin{font-size:44px;font-weight:700;letter-spacing:.25em;text-align:center;margin:6px 0;font-variant-numeric:tabular-nums}
 #lb img{max-width:100%;max-height:90vh;border-radius:10px}
 .who button{min-height:32px;padding:3px 10px;font-size:13px;background:transparent;color:inherit;border:1px solid currentColor}
-#printArea{display:none}
-@media print{body>*:not(#printArea){display:none!important}html body>#printArea#printArea{display:block!important;color:#000;background:#fff;font-size:11pt}
- #printArea h1{font-size:18pt;margin:0 0 4px}#printArea h2{font-size:13pt;margin:18px 0 6px}#printArea p{margin:0 0 8px;color:#444}
- #printArea table{width:100%;border-collapse:collapse;page-break-inside:auto}#printArea tr{page-break-inside:avoid}
- #printArea th,#printArea td{border:1px solid #bbb;padding:4px 6px;text-align:start}#printArea th{background:#eee}
- #printArea td.n{text-align:end;font-variant-numeric:tabular-nums;direction:ltr}#printArea .g{color:#2e6b3f}#printArea .r{color:#a63c22}
- #printArea td:first-child,#printArea td.n{white-space:nowrap}html,body{background:#fff!important}
- @page{size:A4;margin:12mm}}
 </style>
 <script>try{const t=localStorage.getItem('estraha.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 <script>window.__fbReady=new Promise(r=>window.__fbResolve=r);window.claude={use:n=>window.__fbReady.then(f=>f(n))};</script>
@@ -263,8 +255,8 @@ b.dim{color:var(--mute);font-weight:500}
   <ul class="lines" id="outList"></ul>
   <div class="card" id="expCard" hidden style="margin-top:22px">
     <h4 id="expT">تصدير الكشف</h4>
-    <p class="amt">للمالك والمشرفين فقط: كشف الشهر المعروض بالأرصدة والقطة والمصروفات وكل الحركات.</p>
-    <div class="row"><button class="pri" id="xXls">ملف Excel</button><button id="xPdf">ملف PDF</button></div>
+    <p class="amt">للمالك والمشرفين فقط: كشف الشهر المعروض بنفس تصميم الكشف، في صفحة واحدة. الصورة مناسبة للإرسال في الواتساب.</p>
+    <div class="row"><button class="pri" id="xPdf">ملف PDF</button><button id="xXls">ملف Excel</button><button id="xImg">صورة</button></div>
     <p class="warn" id="xErr" hidden></p>
   </div>
 </div>
@@ -1008,63 +1000,204 @@ $('sPSend').onclick=async()=>{
 };
 $('sPTest').onclick=()=>{if(!owner)return;$('sPMsg').value='هذا إشعار تجريبي من تطبيق '+st.name+'، إذا وصلك فالإشعارات تعمل عندك ✓';$('sPSend').click()};
 
-/* ---------- admins: export the shown month as Excel or PDF ---------- */
-const XLSX_URL='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-function loadXlsx(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const s=document.createElement('script');s.src=XLSX_URL;s.onload=()=>ok(window.XLSX);s.onerror=()=>no(new Error('تعذّر تحميل مكتبة Excel، تأكد من الاتصال بالإنترنت.'));document.head.appendChild(s)})}
+/* ---------- admins: export the shown month in the statement's own design (one long page) ---------- */
+const XC={bg:'#fbf8f2',band:'#d9c8a3',card:'#f2ebdf',row:'#f6f0e5',ink:'#2a241e',mute:'#867b6e',rule:'#c8b48a',hair:'#e9e0cf',green:'#3e6a49',red:'#b0432c',gold:'#e3b04f',dark:'#2b2622',brown:'#7a4a2a'};
 const stLabel=t=>t.status==='ok'?'معتمدة':t.status==='no'?'مرفوضة':'بانتظار الاعتماد';
-function exportData(){
-  const M=S.month,T=stmt(M),endM=M+'-99';
-  const bal=st.members.map(m=>({m,a:T.acc[m.id]})).sort((x,y)=>y.a.bal-x.a.bal);
-  const allTx=st.members.flatMap(m=>T.acc[m.id].tx.filter(t=>(t.date||'')<=endM).map(t=>({...t,name:m.name})))
-    .concat(expenses().filter(e=>(e.date||'')<=endM).map(e=>({...e,name:'صندوق الاستراحة',status:'ok'})))
-    .sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.at-b.at);
-  const amtOf=t=>t.type==='exp'?-t.amt:SIGN[t.type]*t.amt;
-  return{M,T,bal,allTx,amtOf};
-}
+const sgn=v=>(v<0?'−':'')+num(Math.abs(v));
 const fileBase=M=>'كشف '+st.name+' '+M;
+function exportData(){
+  const M=S.month,T=stmt(M),due=dueOf(M),since=Number(st.g('set.since')?.v)||2015;
+  const bal=st.members.map(m=>({m,a:T.acc[m.id]})).sort((x,y)=>y.a.bal-x.a.bal);
+  const exps=T.exps.map(t=>({t,title:t.note||TYPES[t.type],sub:dm(t.date)+(t.type==='exp'?' · من صندوق الاستراحة':' · دفعها '+short(t.mid)),amt:t.amt,ic:iconFor(t)}));
+  const deps=T.deps.map(t=>({t,title:short(t.mid),sub:dm(t.date)+(t.note?' · '+t.note:''),amt:t.amt,ic:'down'}));
+  const outs=T.outs.map(t=>({t,title:short(t.mid),sub:dm(t.date)+(t.note?' · '+t.note:''),amt:t.amt,ic:'up'}));
+  const pend=T.pending.map(t=>({t,title:short(t.mid)+' · '+(t.note||TYPES[t.type]),sub:dm(t.date)+' · '+TYPES[t.type]+' · لم تُحتسب في الرصيد بعد',amt:t.amt,ic:iconFor(t)}));
+  const d=new Date(),issued=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+  return{M,T,due,since,yrs:d.getFullYear()-since,bal,exps,deps,outs,pend,issued,
+    title:'قطة '+st.name,sub:'كشف حساب '+fmtM(M)+(due!=null?' · القطة '+num(due)+' ريال':'')};
+}
+function svgImg(inner,vb,stroke){return new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+vb+'"'+(stroke?' fill="none" stroke="'+stroke+'" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"':'')+'>'+inner+'</svg>')})}
+async function drawStatement(){
+  const D=exportData(),W=760,P=40,SC=2;
+  const FH='"Lalezar","IBM Plex Sans Arabic",sans-serif',FT='"IBM Plex Sans Arabic",Tahoma,sans-serif';
+  try{await Promise.all(['52px Lalezar','400 16px "IBM Plex Sans Arabic"','600 18px "IBM Plex Sans Arabic"','700 20px "IBM Plex Sans Arabic"'].map(f=>document.fonts.load(f,'قطة')))}catch{}
+  const icons={};for(const k of new Set([...D.exps,...D.deps,...D.outs,...D.pend].map(r=>r.ic)))icons[k]=await svgImg(IC[k],'0 0 24 24',XC.ink);
+  const cakeEl=document.querySelector('.cake svg'),cake=cakeEl?await svgImg(cakeEl.innerHTML,cakeEl.getAttribute('viewBox')||'0 0 80 64'):null;
+  const run=(c,paint)=>{
+    const R=W-P;let y=0;
+    const txt=(s,x,yy,font,color,align='right',maxW)=>{s=String(s);c.font=font;c.textAlign=align;c.direction=/^[−\-\d.,\s]+$/.test(s)?'ltr':'rtl';c.fillStyle=color;
+      if(maxW&&c.measureText(s).width>maxW){while(s.length>1&&c.measureText(s+'…').width>maxW)s=s.slice(0,-1);s+='…'}
+      if(paint)c.fillText(s,x,yy);return c.measureText(s).width};
+    const rect=(x,yy,w,h,col,r=0)=>{if(!paint)return;c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(x,yy,w,h,r):c.rect(x,yy,w,h);c.fill()};
+    const zig=(yy,up,col)=>{if(!paint)return;c.fillStyle=col;c.beginPath();for(let x=0;x<W;x+=16){c.moveTo(x,yy);c.lineTo(x+8,yy+(up?-9:9));c.lineTo(x+16,yy)}c.fill()};
+    /* header */
+    rect(0,0,W,176,XC.band);zig(176,true,XC.bg);
+    txt(D.title,R,84,'52px '+FH,XC.ink,'right',W-P*2-200);
+    txt(D.sub,R,124,'400 19px '+FT,'#5f5446','right',W-P*2-200);
+    if(paint&&cake)c.drawImage(cake,P,44,118,94);
+    txt(D.yrs+' سنة',P+200,76,'30px '+FH,XC.brown,'center');txt('من الاستراحة',P+200,106,'600 16px '+FT,XC.ink,'center');txt('من '+D.since,P+200,130,'400 14px '+FT,'#6b5f50','center');
+    y=210;
+    const head=s=>{const w=txt(s,R,y+20,'26px '+FH,XC.ink);if(paint){c.strokeStyle=XC.rule;c.lineWidth=1;c.beginPath();c.moveTo(P,y+12);c.lineTo(R-w-16,y+12);c.stroke()}y+=46};
+    /* balances */
+    head('الأرصدة');
+    const max=Math.max(1,...D.bal.map(r=>Math.abs(r.a.bal))),nx=R-170,vx=P+130,cx=Math.round((nx+vx)/2),half=Math.min(nx-cx,cx-vx)-6,top0=y;
+    D.bal.forEach(({m,a},i)=>{
+      if(i%2===0)rect(P-8,y,W-2*P+16,42,XC.row,6);
+      txt(m.name,R,y+28,'600 18px '+FT,XC.ink,'right',160);
+      const w=Math.max(a.bal?4:0,Math.abs(a.bal)/max*half);
+      if(a.bal>0)rect(cx,y+14,w,14,XC.green,3);else if(a.bal<0)rect(cx-w,y+14,w,14,XC.red,3);
+      txt(sgn(a.bal),P,y+28,'700 19px '+FT,a.bal>0?XC.green:a.bal<0?XC.red:XC.mute,'left');
+      y+=44});
+    if(paint){c.strokeStyle=XC.rule;c.beginPath();c.moveTo(cx,top0-4);c.lineTo(cx,y+2);c.stroke()}
+    y+=24;
+    /* tiles */
+    const tw=(W-2*P-28)/3;[['المصروفات',D.T.expSum],['قطة / إيداع',D.T.depSum],['القطة المستحقة',D.T.due]].forEach(([l,v],i)=>{
+      const x=R-(i+1)*tw-i*14;rect(x,y,tw,88,XC.card,12);txt(num(v),x+tw-18,y+42,'700 27px '+FT,XC.ink);txt(l,x+tw-18,y+70,'400 15px '+FT,XC.mute)});
+    y+=120;
+    /* lists */
+    const list=(h,rows,empty)=>{if(!rows.length&&!empty)return;head(h);
+      if(!rows.length){txt(empty,R,y+22,'400 16px '+FT,XC.mute);y+=46;return}
+      rows.forEach((r,i)=>{
+        if(paint){c.fillStyle=XC.card;c.beginPath();c.arc(R-19,y+26,19,0,7);c.fill();if(icons[r.ic])c.drawImage(icons[r.ic],R-29,y+16,20,20)}
+        txt(r.title,R-50,y+22,'600 18px '+FT,XC.ink,'right',W-2*P-200);
+        txt(r.sub,R-50,y+43,'400 13.5px '+FT,XC.mute,'right',W-2*P-200);
+        txt(num(r.amt),P,y+32,'700 19px '+FT,XC.ink,'left');
+        if(paint&&i<rows.length-1){c.fillStyle=XC.hair;c.fillRect(P,y+53,W-2*P,1)}
+        y+=54});y+=24};
+    list('المصروفات',D.exps,'لا توجد مصروفات في هذا الشهر.');
+    list('قطة / إيداع',D.deps,'لا توجد إيداعات في هذا الشهر.');
+    list('تحويل من حساب الاستراحة إلى',D.outs);
+    list('بانتظار الاعتماد',D.pend);
+    /* footer */
+    y+=6;zig(y,false,XC.bg);rect(0,y,W,0,XC.dark);
+    if(paint){c.fillStyle=XC.dark;c.fillRect(0,y,W,118);zig(y,false,XC.bg)}
+    txt('على الشباب',R,y+46,'400 15px '+FT,'#c9bda9');txt(num(D.T.owe),R,y+88,'700 30px '+FT,XC.gold);
+    txt('للشباب',R-230,y+46,'400 15px '+FT,'#c9bda9');txt(num(D.T.owed),R-230,y+88,'700 30px '+FT,'#ffffff');
+    txt('صدر في '+D.issued,P,y+86,'400 14px '+FT,'#c9bda9','left');
+    return y+118};
+  const probe=document.createElement('canvas').getContext('2d'),H=Math.ceil(run(probe,false));
+  const cv=document.createElement('canvas');cv.width=W*SC;cv.height=H*SC;const c=cv.getContext('2d');c.scale(SC,SC);
+  c.fillStyle=XC.bg;c.fillRect(0,0,W,H);run(c,true);
+  return{cv,D};
+}
+/* one-page PDF holding the drawn statement as a picture: no library needed */
+function pdfFromJpeg(jpeg,pw,ph,iw,ih){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const put=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,body,stream)=>{offs[n]=len;put(n+' 0 obj\n'+body);if(stream){put('stream\n');put(stream);put('\nendstream')}put('\nendobj\n')};
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const content='q '+pw+' 0 0 '+ph+' 0 0 cm /Im0 Do Q';
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  obj(4,'<< /Type /XObject /Subtype /Image /Width '+iw+' /Height '+ih+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jpeg.length+' >>\n',jpeg);
+  obj(5,'<< /Length '+content.length+' >>\n',enc.encode(content));
+  const x=len;put('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(n=>String(offs[n]).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+x+'\n%%EOF');
+  return new Blob(parts,{type:'application/pdf'});
+}
+const toBytes=async b=>new Uint8Array(await b.arrayBuffer());
 async function shareOrDownload(blob,name){
   const f=new File([blob],name,{type:blob.type});
   if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({files:[f],title:name});return}catch(e){if(e?.name==='AbortError')return}}
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
 }
-$('xXls').onclick=async()=>{
-  if(!st.isAdmin)return;const b=$('xXls'),err=$('xErr');err.hidden=true;b.disabled=true;b.textContent='جارٍ التجهيز…';
-  try{
-    const X=await loadXlsx(),{M,T,bal,allTx,amtOf}=exportData(),wb=X.utils.book_new();
-    wb.Workbook={Views:[{RTL:true}]};
-    const add=(name,rows,cols)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=cols.map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws,name)};
-    add('الملخص',[['كشف '+st.name],['الشهر',fmtM(M)],['تاريخ التصدير',new Date().toLocaleString('ar-SA-u-nu-latn')],[],
-      ['البند','المبلغ (ريال)'],['القطة المستحقة لهذا الشهر',T.due],['قطة / إيداع هذا الشهر',T.depSum],['المصروفات هذا الشهر',T.expSum],
-      ['على الأعضاء (مجموع الأرصدة السالبة)',T.owe],['للأعضاء (مجموع الأرصدة الموجبة)',T.owed]],[36,16]);
-    add('الأرصدة',[['العضو','المدفوع حتى نهاية الشهر','المستحق حتى نهاية الشهر','الرصيد','بانتظار الاعتماد'],
-      ...bal.map(({m,a})=>[m.name,a.paid,a.due,a.bal,a.pendSum])],[24,20,20,12,16]);
-    add('حركات الشهر',[['التاريخ','العضو','النوع','الشرح','المبلغ'],
-      ...[...T.deps,...T.exps,...T.outs].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(t=>[t.date,t.mid?short(t.mid):'صندوق الاستراحة',TYPES[t.type],t.note||'',amtOf(t)])],[12,22,26,34,12]);
-    add('كل الحركات',[['التاريخ','العضو','النوع','الشرح','المبلغ','الحالة','سبب الرفض'],
-      ...allTx.map(t=>[t.date,t.name,TYPES[t.type],t.note||'',amtOf(t),stLabel(t),t.reason||''])],[12,22,26,34,12,16,24]);
-    const out=X.write(wb,{bookType:'xlsx',type:'array'});
-    await shareOrDownload(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fileBase(M)+'.xlsx');
-  }catch(e){err.textContent=e?.message||'تعذّر التصدير.';err.hidden=false}
-  b.disabled=false;b.textContent='ملف Excel';
-};
-$('xPdf').onclick=()=>{
-  if(!st.isAdmin)return;const{M,T,bal,allTx,amtOf}=exportData();
-  const n=v=>'<td class="n">'+(v<0?'−':'')+num(Math.abs(v))+'</td>',cls=v=>v>0?'g':v<0?'r':'';
-  const tbl=(head,rows)=>'<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.join('')||'<tr><td colspan="'+head.length+'">لا يوجد</td></tr>')+'</tbody></table>';
-  const mon=[...T.deps,...T.exps,...T.outs].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  $('printArea').innerHTML='<div dir="rtl"><h1>كشف '+esc(st.name)+' – '+esc(fmtM(M))+'</h1><p>تاريخ التصدير: '+esc(new Date().toLocaleString('ar-SA-u-nu-latn'))+'</p>'
-    +'<h2>الملخص</h2>'+tbl(['البند','المبلغ (ريال)'],[['القطة المستحقة لهذا الشهر',T.due],['قطة / إيداع هذا الشهر',T.depSum],['المصروفات هذا الشهر',T.expSum],['على الأعضاء',T.owe],['للأعضاء',T.owed]].map(([l,v])=>'<tr><td>'+l+'</td>'+n(v)+'</tr>'))
-    +'<h2>الأرصدة حتى نهاية الشهر</h2>'+tbl(['العضو','المدفوع','المستحق','الرصيد','بانتظار الاعتماد'],bal.map(({m,a})=>'<tr><td>'+esc(m.name)+'</td>'+n(a.paid)+n(a.due)+'<td class="n '+cls(a.bal)+'">'+(a.bal<0?'−':'')+num(Math.abs(a.bal))+'</td>'+n(a.pendSum)+'</tr>'))
-    +'<h2>حركات الشهر</h2>'+tbl(['التاريخ','العضو','النوع','الشرح','المبلغ'],mon.map(t=>'<tr><td>'+esc(t.date)+'</td><td>'+esc(t.mid?short(t.mid):'صندوق الاستراحة')+'</td><td>'+esc(TYPES[t.type])+'</td><td>'+esc(t.note||'')+'</td>'+n(amtOf(t))+'</tr>'))
-    +'<h2>كل الحركات حتى نهاية الشهر</h2>'+tbl(['التاريخ','العضو','النوع','الشرح','المبلغ','الحالة'],allTx.map(t=>'<tr><td>'+esc(t.date)+'</td><td>'+esc(t.name)+'</td><td>'+esc(TYPES[t.type])+'</td><td>'+esc(t.note||'')+(t.reason?' (سبب الرفض: '+esc(t.reason)+')':'')+'</td>'+n(amtOf(t))+'<td>'+stLabel(t)+'</td></tr>'))+'</div>';
-  const old=document.title;document.title=fileBase(M);
-  setTimeout(()=>{window.print();setTimeout(()=>{document.title=old},1000)},150);
-};
+const busy=async(id,label,fn)=>{const b=$(id),err=$('xErr');if(!st.isAdmin||b.disabled)return;err.hidden=true;b.disabled=true;b.textContent='جارٍ التجهيز…';
+  try{await fn()}catch(e){err.textContent='تعذّر التصدير: '+(e?.message||'');err.hidden=false}b.disabled=false;b.textContent=label};
+$('xPdf').onclick=()=>busy('xPdf','ملف PDF',async()=>{
+  const{cv,D}=await drawStatement(),jb=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));
+  const pw=595,ph=Math.round(595*cv.height/cv.width);
+  await shareOrDownload(pdfFromJpeg(await toBytes(jb),pw,ph,cv.width,cv.height),fileBase(D.M)+'.pdf')});
+$('xImg').onclick=()=>busy('xImg','صورة',async()=>{
+  const{cv,D}=await drawStatement(),b=await new Promise(r=>cv.toBlob(r,'image/png'));
+  await shareOrDownload(b,fileBase(D.M)+'.png')});
+
+/* ---------- Excel: same layout on one sheet, written by hand (styled .xlsx, no library) ---------- */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=~0;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(~c)>>>0}})();
+function zipStore(files){
+  const enc=new TextEncoder(),out=[],cen=[];let off=0;
+  const u16=v=>[v&255,(v>>8)&255],u32=v=>[v&255,(v>>8)&255,(v>>16)&255,(v>>>24)&255];
+  for(const[name,str] of files){
+    const n=enc.encode(name),d=enc.encode(str),crc=CRC(d);
+    const h=new Uint8Array([0x50,0x4b,3,4,...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0)]);
+    out.push(h,n,d);
+    cen.push(new Uint8Array([0x50,0x4b,1,2,...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(0x21),...u32(crc),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),n);
+    off+=h.length+n.length+d.length;
+  }
+  const cl=cen.reduce((s,b)=>s+b.length,0);
+  return new Blob([...out,...cen,new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(files.length),...u16(files.length),...u32(cl),...u32(off),0,0])],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function buildXlsx(D){
+  const X=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const hex=c=>'FF'+c.replace('#','').toUpperCase();
+  const fonts=[],fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],xfs=[],xfKey={};
+  const fontId=(sz,col,b)=>{const f='<font>'+(b?'<b/>':'')+'<sz val="'+sz+'"/><color rgb="'+hex(col)+'"/><name val="Arial"/><family val="2"/></font>';let i=fonts.indexOf(f);if(i<0){fonts.push(f);i=fonts.length-1}return i};
+  const fillId=col=>{if(!col)return 0;const f='<fill><patternFill patternType="solid"><fgColor rgb="'+hex(col)+'"/><bgColor indexed="64"/></patternFill></fill>';let i=fills.indexOf(f);if(i<0){fills.push(f);i=fills.length-1}return i};
+  fontId(11,XC.ink);
+  const sty=({sz=11,col=XC.ink,b=0,bg=null,h='right',v='center',num=0,line=0}={})=>{const k=[sz,col,b,bg,h,v,num,line].join('|');if(k in xfKey)return xfKey[k];
+    xfs.push('<xf numFmtId="'+(num?164:0)+'" fontId="'+fontId(sz,col,b)+'" fillId="'+fillId(bg)+'" borderId="'+(line?1:0)+'" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"'+(num?' applyNumberFormat="1"':'')+'><alignment horizontal="'+h+'" vertical="'+v+'" readingOrder="'+(num?1:2)+'" wrapText="0"/></xf>');
+    return xfKey[k]=xfs.length-1};
+  sty();
+  const rows=[],merges=[],heights={};let r=0;
+  const C='ABCDEF';
+  const row=(cells,ht)=>{r++;if(ht)heights[r]=ht;rows.push({r,cells});return r};
+  const cell=(col,val,s)=>({col,val,s});
+  const blankFill=(bg,ht)=>row(['A','B','C','D','E','F'].map(c=>cell(c,'',sty({bg}))),ht);
+  /* header band */
+  const band=XC.band;
+  row([cell('A',D.title,sty({sz:24,b:1,bg:band})),cell('B','',sty({bg:band})),cell('C','',sty({bg:band})),cell('D','',sty({bg:band})),cell('E',D.yrs+' سنة',sty({sz:16,b:1,col:XC.brown,bg:band,h:'center'})),cell('F','',sty({bg:band}))],40);
+  merges.push('A'+r+':D'+r,'E'+r+':F'+r);
+  row([cell('A',D.sub,sty({sz:12,col:'#5f5446',bg:band})),cell('B','',sty({bg:band})),cell('C','',sty({bg:band})),cell('D','',sty({bg:band})),cell('E','من الاستراحة · من '+D.since,sty({sz:10,col:'#5f5446',bg:band,h:'center'})),cell('F','',sty({bg:band}))],22);
+  merges.push('A'+r+':D'+r,'E'+r+':F'+r);
+  blankFill(band,10);row([],12);
+  const head=s=>{row([cell('A',s,sty({sz:15,b:1,line:1})),...['B','C','D','E','F'].map(c=>cell(c,'',sty({line:1})))],26);merges.push('A'+r+':F'+r)};
+  /* balances: name | green bar | red bar | value  (columns A,B-C,D-E,F) */
+  head('الأرصدة');
+  const max=Math.max(1,...D.bal.map(x=>Math.abs(x.a.bal))),BAR=24;
+  D.bal.forEach(({m,a},i)=>{const bg=i%2?null:XC.row,n=a.bal?Math.max(1,Math.round(Math.abs(a.bal)/max*BAR)):0,bar='█'.repeat(n);
+    row([cell('A',m.name,sty({b:1,bg})),cell('B',a.bal>0?bar:'',sty({col:XC.green,bg,h:'left',sz:9})),cell('C','',sty({bg})),cell('D',a.bal<0?bar:'',sty({col:XC.red,bg,h:'right',sz:9})),cell('E','',sty({bg})),
+      cell('F',a.bal,sty({b:1,bg,h:'left',num:1,col:a.bal>0?XC.green:a.bal<0?XC.red:XC.mute}))],21);
+    merges.push('B'+r+':C'+r,'D'+r+':E'+r)});
+  row([],10);
+  /* tiles */
+  const tb=XC.card;
+  row([cell('A',D.T.expSum,sty({sz:16,b:1,bg:tb,num:1})),cell('B','',sty({bg:tb})),cell('C',D.T.depSum,sty({sz:16,b:1,bg:tb,num:1})),cell('D','',sty({bg:tb})),cell('E',D.T.due,sty({sz:16,b:1,bg:tb,num:1})),cell('F','',sty({bg:tb}))],30);
+  merges.push('A'+r+':B'+r,'C'+r+':D'+r,'E'+r+':F'+r);
+  row([cell('A','المصروفات',sty({col:XC.mute,bg:tb})),cell('B','',sty({bg:tb})),cell('C','قطة / إيداع',sty({col:XC.mute,bg:tb})),cell('D','',sty({bg:tb})),cell('E','القطة المستحقة',sty({col:XC.mute,bg:tb})),cell('F','',sty({bg:tb}))],20);
+  merges.push('A'+r+':B'+r,'C'+r+':D'+r,'E'+r+':F'+r);
+  row([],12);
+  const list=(h,items,empty)=>{if(!items.length&&!empty)return;head(h);
+    if(!items.length){row([cell('A',empty,sty({col:XC.mute}))],20);merges.push('A'+r+':F'+r);row([],8);return}
+    items.forEach(it=>{row([cell('A',it.title,sty({b:1})),cell('B',''),cell('C',it.sub,sty({sz:9,col:XC.mute})),cell('D',''),cell('E',''),cell('F',it.amt,sty({b:1,h:'left',num:1}))],20);merges.push('A'+r+':B'+r,'C'+r+':E'+r)});
+    row([],8)};
+  list('المصروفات',D.exps,'لا توجد مصروفات في هذا الشهر.');
+  list('قطة / إيداع',D.deps,'لا توجد إيداعات في هذا الشهر.');
+  list('تحويل من حساب الاستراحة إلى',D.outs);
+  list('بانتظار الاعتماد',D.pend);
+  /* footer */
+  const dk=XC.dark;
+  row([cell('A','على الشباب',sty({col:'#c9bda9',bg:dk})),cell('B','',sty({bg:dk})),cell('C','للشباب',sty({col:'#c9bda9',bg:dk})),cell('D','',sty({bg:dk})),cell('E','',sty({bg:dk})),cell('F','',sty({bg:dk}))],20);
+  merges.push('A'+r+':B'+r,'C'+r+':D'+r,'E'+r+':F'+r);
+  row([cell('A',D.T.owe,sty({sz:18,b:1,col:XC.gold,bg:dk,num:1})),cell('B','',sty({bg:dk})),cell('C',D.T.owed,sty({sz:18,b:1,col:'#FFFFFF',bg:dk,num:1})),cell('D','',sty({bg:dk})),cell('E','صدر في '+D.issued,sty({sz:9,col:'#c9bda9',bg:dk,h:'left'})),cell('F','',sty({bg:dk}))],32);
+  merges.push('A'+r+':B'+r,'C'+r+':D'+r,'E'+r+':F'+r);
+  const sheetRows=rows.map(({r,cells})=>'<row r="'+r+'"'+(heights[r]?' ht="'+heights[r]+'" customHeight="1"':'')+'>'+cells.map(({col,val,s})=>{const ref=col+r,st_=s==null?'':' s="'+s+'"';
+    return typeof val==='number'?'<c r="'+ref+'"'+st_+'><v>'+val+'</v></c>':val===''?'<c r="'+ref+'"'+st_+'/>':'<c r="'+ref+'"'+st_+' t="inlineStr"><is><t xml:space="preserve">'+X(val)+'</t></is></c>'}).join('')+'</row>').join('');
+  const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:F'+r+'"/><sheetViews><sheetView rightToLeft="1" showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="24" customWidth="1"/><col min="2" max="5" width="13" customWidth="1"/><col min="6" max="6" width="14" customWidth="1"/></cols><sheetData>'+sheetRows+'</sheetData>'+(merges.length?'<mergeCells count="'+merges.length+'">'+merges.map(m=>'<mergeCell ref="'+m+'"/>').join('')+'</mergeCells>':'')+'<pageMargins left="0.4" right="0.4" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/></worksheet>';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.##;\\−#,##0.##;0"/></numFmts><fonts count="'+fonts.length+'">'+fonts.join('')+'</fonts><fills count="'+fills.length+'">'+fills.join('')+'</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="'+hex(XC.rule)+'"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+xfs.length+'">'+xfs.join('')+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const sheetName='كشف '+D.M;
+  return zipStore([
+    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="'+X(sheetName)+'" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Area" localSheetId="0">\''+X(sheetName)+'\'!$A$1:$F$'+r+'</definedName></definedNames></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml',styles],
+    ['xl/worksheets/sheet1.xml',sheet]]);
+}
+$('xXls').onclick=()=>busy('xXls','ملف Excel',async()=>{const D=exportData();await shareOrDownload(buildXlsx(D),fileBase(D.M)+'.xlsx')});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#dNote,#sNew,#vReason,#sName,#txAmt,#txNote').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 <script type="module" src="fb.js"></script>
-<div id="printArea"></div>
 </body>
 </html>
