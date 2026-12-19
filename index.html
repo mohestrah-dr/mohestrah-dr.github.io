@@ -232,22 +232,7 @@ b.dim{color:var(--mute);font-weight:500}
 
 <section id="q" role="tabpanel"><div class="wrap">
   <div class="mbar"><button id="qPrev" aria-label="الشهر السابق">›</button><h2 id="qTitle"></h2><button id="qNext" aria-label="الشهر التالي">‹</button></div>
-  <div class="row addrow"><button class="pri" id="addQ">إضافة قطة / إيداع</button><button id="addB">إضافة مصروف أو فاتورة</button></div>
-  <div class="card" id="txForm" hidden>
-    <h4 id="txT">دفعة قطة</h4>
-    <label for="txType">النوع</label>
-    <select id="txType"><option value="qatta">قطة شهرية</option><option value="bill">فاتورة أو مصروف دفعه العضو للاستراحة</option><option value="exp">مصروف من صندوق الاستراحة</option></select>
-    <label for="txWho" id="txWhoL">العضو الذي دفع</label><select id="txWho"></select>
-    <label for="txAmt" id="txAmtL">المبلغ (ريال)</label><input id="txAmt" type="number" inputmode="decimal" min="1" step="any">
-    <label for="txNote">الوصف</label><input id="txNote" maxlength="80">
-    <label for="txDate">التاريخ</label><input id="txDate" type="date">
-    <label for="txFile" id="txFileL">صورة المستند (فاتورة أو إيصال تحويل)</label>
-    <input id="txFile" type="file" accept="image/*">
-    <img id="txPrev" class="thumb" hidden alt="معاينة الصورة المرفقة">
-    <p class="amt" id="txHint" style="margin-top:10px"></p>
-    <p class="warn" id="txErr" hidden></p>
-    <div class="row"><button class="pri" id="txSave">حفظ</button><button id="txCancel">إلغاء</button></div>
-  </div>
+  <div id="qAddHost"></div>
   <div class="card" id="apprCard" hidden>
     <h4 id="apprT">بانتظار الاعتماد</h4>
     <p class="amt">راجع المستند أو الشرح، ثم اعتمد الدفعة لتُحتسب في الرصيد، أو ارفضها مع ذكر السبب.</p>
@@ -280,6 +265,24 @@ b.dim{color:var(--mute);font-weight:500}
 <section id="p" role="tabpanel" hidden><div class="wrap">
   <div class="card ph" id="pHead"></div>
   <div class="tiles" id="pTiles"></div>
+  <div class="row addrow" style="margin-top:16px"><button class="pri" id="addQ">إضافة قطة / إيداع</button></div>
+  <div id="pAddHost">
+  <div class="card" id="txForm" hidden>
+    <h4 id="txT">دفعة قطة</h4>
+    <label for="txType">النوع</label>
+    <select id="txType"><option value="qatta">قطة شهرية</option><option value="bill">فاتورة أو مصروف دفعه العضو للاستراحة</option><option value="exp">مصروف من صندوق الاستراحة</option></select>
+    <label for="txWho" id="txWhoL">العضو الذي دفع</label><select id="txWho"></select>
+    <label for="txAmt" id="txAmtL">المبلغ (ريال)</label><input id="txAmt" type="number" inputmode="decimal" min="1" step="any">
+    <label for="txNote">الوصف</label><input id="txNote" maxlength="80">
+    <label for="txDate">التاريخ</label><input id="txDate" type="date">
+    <label for="txFile" id="txFileL">صورة المستند (فاتورة أو إيصال تحويل)</label>
+    <input id="txFile" type="file" accept="image/*">
+    <img id="txPrev" class="thumb" hidden alt="معاينة الصورة المرفقة">
+    <p class="amt" id="txHint" style="margin-top:10px"></p>
+    <p class="warn" id="txErr" hidden></p>
+    <div class="row"><button class="pri" id="txSave">حفظ</button><button id="txCancel">إلغاء</button></div>
+  </div>
+  </div>
   <h3 class="sec"><span>القطة الشهرية</span></h3>
   <p class="amt">تُحتسب دفعاتك المعتمدة على الأشهر بالترتيب من أول شهر، فيظهر لكل شهر هل غطّته دفعاتك أو لا.</p>
   <ul class="lines" id="pMonths"></ul>
@@ -700,7 +703,6 @@ function loadFx(k){
 function renderQ(){
   const T=st.T,M=S.month;
   $('qTitle').textContent=fmtM(M);
-  $('addQ').hidden=$('addB').hidden=!(st.myMid||st.isAdmin);
   const ap=st.isAdmin?T.pending:[];
   $('apprCard').hidden=!ap.length;
   $('apprT').textContent='بانتظار الاعتماد ('+ap.length+')';
@@ -743,11 +745,11 @@ function renderQ(){
 }
 function openTx(type,mid){
   if(!st.myMid&&!st.isAdmin)return;
-  const f=$('txForm');f.hidden=false;
+  const f=$('txForm'),host=S.tab==='p'?$('pAddHost'):$('qAddHost');if(f.parentNode!==host)host.appendChild(f);f.hidden=false;
   $('txWho').innerHTML=st.members.filter(m=>st.isAdmin||m.id===st.myMid).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
   $('txWho').value=mid||st.myMid||st.members[0]?.id||'';
   $('txWhoL').hidden=$('txWho').hidden=!st.isAdmin;
-  const OPT={qatta:'قطة / إيداع',bill:'مصروف أو فاتورة دفعها العضو للاستراحة',open:'رصيد سابق (افتتاحي)',out:'تحويل من حساب الاستراحة إلى العضو',exp:'مصروف من صندوق الاستراحة'};
+  const OPT={qatta:'قطة / إيداع',bill:'فاتورة أو مصروف دفعته للاستراحة',open:'رصيد سابق (افتتاحي)',out:'تحويل من حساب الاستراحة إلى العضو',exp:'مصروف من صندوق الاستراحة'};
   $('txType').innerHTML=Object.entries(OPT).filter(([k])=>st.isAdmin||k==='qatta'||k==='bill').map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
   $('txType').value=type;
   $('txAmt').value=type==='qatta'?(dueOf(mk(new Date()))||''):'';
@@ -925,7 +927,7 @@ $('qList').onclick=e=>{const b=e.target.closest('button');
 $('qList').onkeydown=e=>{const li=e.target.closest('[data-mem]');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();li.click()}};
 $('expList').onclick=e=>{const b=e.target.closest('[data-delexp]');if(!b)return;if(b.dataset.sure)adminSet({['exp.'+b.dataset.delexp]:null});else{b.dataset.sure=1;b.textContent='تأكيد الحذف'}};
 $('qPrev').onclick=()=>{S.month=addM(S.month,-1);S.open=null;render()};$('qNext').onclick=()=>{S.month=addM(S.month,1);S.open=null;render()};
-$('addQ').onclick=()=>openTx('qatta');$('addB').onclick=()=>openTx('bill');
+$('addQ').onclick=()=>openTx('qatta');
 $('txType').onchange=syncTx;$('txWho').onchange=syncTx;
 $('txFile').onchange=()=>{const f=$('txFile').files[0],im=$('txPrev');if(!f){im.hidden=true;return}try{im.src=URL.createObjectURL(f);im.hidden=false}catch{}};
 $('alert2Go').onclick=()=>{go('q');setTimeout(()=>$('apprCard').scrollIntoView({block:'start'}),50)};
