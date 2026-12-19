@@ -42,7 +42,7 @@ header h1{font-size:42px;line-height:1.1;margin:0;color:var(--ink)}
 nav{position:sticky;top:0;z-index:5;background:light-dark(rgb(251 248 242/.9),rgb(22 19 15/.9));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--hair);padding:10px 0}
 nav .wrap{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;background:var(--card);border-radius:12px;padding:3px;max-width:none;margin-inline:max(20px,calc((100% - 740px)/2))}
 nav .wrap::-webkit-scrollbar{display:none}
-nav button{flex:1 1 0;padding:6px 4px;min-height:38px;border-radius:9px;border:0;background:none;color:var(--mute);font-size:14px;white-space:nowrap;font-weight:600}
+nav button{flex:1 1 0;padding:6px 2px;min-height:38px;border-radius:9px;border:0;background:none;color:var(--mute);font-size:13.5px;white-space:nowrap;font-weight:600}
 nav button[aria-selected=true]{background:var(--dark);color:#fbf8f2}
 .acts{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap}.acts:empty{display:none}
 #msg{margin:14px auto 0;padding:12px 16px;border-radius:12px;background:var(--card);font-size:15px}
@@ -130,6 +130,10 @@ ul.votes{margin:6px 0;padding-inline-start:18px;font-size:14px}
 a.wa{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;background:#2f8a52;color:#fff;text-decoration:none;font-weight:500;font-size:15px}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:15px}
 #upList li{cursor:pointer}
+.bellb{flex:0 0 auto!important;width:42px;min-height:38px;padding:0;border:0;background:none;position:relative;display:grid;place-items:center}
+.bellb svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}
+.bellb .badge{position:absolute;top:2px;inset-inline-end:2px;margin:0}
+ul.bl li{cursor:pointer;padding:12px 4px}ul.bl li.new .nm{font-weight:700}.mbox{max-height:85vh;overflow:auto}
 .card{background:var(--card);border-radius:14px;padding:18px;margin-bottom:14px}.card h4{margin:0 0 6px}.card label{display:block;margin-top:14px}.card ul.list{padding:0}.card select{width:100%}
 .card ul.list li{padding:12px 0}
 .thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:var(--soft);display:block}
@@ -202,6 +206,7 @@ b.dim{color:var(--mute);font-weight:500}
   <button role="tab" data-t="b">الحجوزات <span class="badge" id="badge" hidden></span></button>
   <button role="tab" data-t="m">الأعضاء</button>
   <button role="tab" data-t="s" id="tabS" hidden>الإعدادات</button>
+  <button id="bell" class="bellb" type="button" aria-label="التنبيهات" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellN" hidden></span></button>
 </div></nav>
 <div class="wrap"><div id="pv" hidden><span id="pvT"></span><a href="#" id="pvX">إنهاء المعاينة</a></div><div id="msg" hidden></div>
   <div id="alert2" class="alertb" hidden><span id="alert2T"></span><button class="pri" id="alert2Go">مراجعة</button></div>
@@ -412,7 +417,7 @@ function render(){
   $('tabS').hidden=!st.isAdmin;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderB(days);renderM();renderS();fillProofs();
+  renderWho();renderHead(days);renderQ();renderB(days);renderM();renderS();renderBell(days);fillProofs();
 }
 function renderWho(){
   const w=$('who');
@@ -512,6 +517,46 @@ function renderHead(days){
   $('alert').hidden=!need.length;
   if(need.length){$('alertT').textContent=need.length===1?('طلب حجز من '+short(need[0].mid)+' ليوم '+fmtD(need[0].date)+' ينتظر رأيك'):('لديك '+need.length+' طلبات حجز تنتظر رأيك');S.need=need[0].date}
   $('badge').textContent=need.length||'';$('badge').hidden=!need.length;
+}
+/* in-app notifications: built from the data itself, unread = newer than this person's last look */
+function events(days){
+  const ev=[],add=(at,txt,go)=>{if(at&&at<=Date.now()+60000)ev.push({at,txt,go})};
+  if(!st.myMid&&!st.isAdmin)return ev;
+  for(const d in days)for(const r of days[d]){
+    const mine=r.mid===st.myMid,who=nameOf(r.mid),day=fmtD(r.date),go={tab:'b',sel:r.date};
+    if(!mine)add(r.at,who+' طلب حجز '+day,go);
+    if(r.s!=='pending'){
+      const dec=st.g('dec.'+r.key),early=r.y>=r.T||r.n>=r.T;
+      const t=r.forced?dec?.at:(early&&r.votes.length?Math.max(...r.votes.map(v=>v.at||0)):r.end);
+      const w={ok:'تأكد',no:'رُفض',cancel:'أُلغي'}[r.s];
+      add(t,(mine?w+' حجزك ':w+' حجز '+who+' ')+day+(r.forced?' بقرار مشرف':''),go);
+    }
+  }
+  for(const m of st.members){const mine=m.id===st.myMid;
+    for(const t of st.T.acc[m.id].tx){
+      if(t.legacy||String(t.id).startsWith('imp'))continue;
+      if(t.src==='self'){
+        const ap=st.g('txok.'+t.uid+'.'+t.id);
+        if(mine&&ap&&t.status!=='pending')add(ap.at,(t.status==='ok'?'اعتُمدت دفعتك ':'رُفضت دفعتك ')+num(t.amt)+' ريال'+(t.status==='no'&&t.reason?' — '+t.reason:''),{tab:'q',open:m.id});
+        if(st.isAdmin&&!mine)add(t.at,nameOf(m.id)+' أضاف '+(t.type==='bill'?'فاتورة':'دفعة قطة')+' '+num(t.amt)+' ريال'+(t.status==='pending'?' بانتظار الاعتماد':''),{tab:'q',open:m.id});
+      }else if(mine&&t.type!=='open')add(t.at,'سجّل مشرف باسمك: '+TYPES[t.type]+' '+num(t.amt)+' ريال',{tab:'q',open:m.id});
+    }}
+  return ev.sort((a,b)=>b.at-a.at).slice(0,40);
+}
+const seenKey=()=>'estraha.seen.'+(me||'');
+function getSeen(){try{const v=Number(localStorage.getItem(seenKey()));if(v)return v;const now=Date.now();localStorage.setItem(seenKey(),String(now));return now}catch{return S.seen||(S.seen=Date.now())}}
+function setSeen(){const now=Date.now();S.seen=now;try{localStorage.setItem(seenKey(),String(now))}catch{}}
+function renderBell(days){
+  const b=$('bell');b.hidden=!me||P==='new';if(b.hidden)return;
+  const ev=S.ev=events(days),seen=getSeen(),n=ev.filter(e=>e.at>seen).length;
+  $('bellN').textContent=n>9?'9+':n||'';$('bellN').hidden=!n;
+  b.setAttribute('aria-label',n?'التنبيهات، '+n+' جديدة':'التنبيهات');
+}
+function openBell(){
+  const seen=getSeen(),ev=S.ev||[];
+  const when=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'الآن':m<60?'قبل '+m+' دقيقة':m<1440?'قبل '+Math.round(m/60)+' ساعة':new Date(t).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'short'})};
+  modal('<h3>التنبيهات</h3>'+(ev.length?'<ul class="lines bl">'+ev.map((e,i)=>'<li data-ev="'+i+'" class="'+(e.at>seen?'new':'')+'" role="button" tabindex="0"><span class="nm">'+esc(e.txt)+'<small>'+esc(when(e.at))+'</small></span>'+(e.at>seen?'<i class="pd"></i>':'')+'</li>').join('')+'</ul>':'<p class="amt">لا توجد تنبيهات بعد.</p>'));
+  setSeen();renderBell(bookings());
 }
 function renderQ(){
   const T=st.T,M=S.month;
@@ -721,7 +766,9 @@ function inlineEdit(li,val,type,onSave){
 
 /* ---------- events ---------- */
 function go(t){S.tab=t;render();scrollTo({top:0})}
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b)go(b.dataset.t)};
+document.querySelector('nav').onclick=e=>{if(e.target.closest('#bell')){openBell();return}const b=e.target.closest('[data-t]');if(b)go(b.dataset.t)};
+$('mBody').addEventListener('click',e=>{const li=e.target.closest('[data-ev]');if(!li)return;const g=(S.ev||[])[+li.dataset.ev]?.go;if(!g)return;$('modal').hidden=true;
+  if(g.sel){S.sel=g.sel;S.cal=g.sel.slice(0,7)}if(g.open)S.open=g.open;go(g.tab)});
 $('bPrev').onclick=()=>{S.cal=addM(S.cal,-1);render()};
 $('bNext').onclick=()=>{S.cal=addM(S.cal,1);render()};
 $('qList').onclick=e=>{const b=e.target.closest('button');
