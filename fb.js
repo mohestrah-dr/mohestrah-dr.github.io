@@ -19,14 +19,14 @@ function device(){const u=navigator.userAgent,app=matchMedia('(display-mode: sta
 async function logVisit(uid){
   const login=justLogged;justLogged=false;const now=Date.now();
   let lastOpen=0;try{lastOpen=Number(localStorage.getItem('estraha.seen.'+uid))||0}catch{}
-  if(!login&&now-lastOpen<30*60e3)return;
+  if(!login&&now-lastOpen<60e3)return; // the same opening fires more than one event: count it once
   try{localStorage.setItem('estraha.seen.'+uid,String(now))}catch{}
   /* write only: a member never reads these records back, not even his own */
   const v={t:now,k:login?'login':'open',d:device()};
   try{await setDoc(doc(fs,'seen/'+uid),{last:now,lastD:v.d,...(login?{lastLogin:now}:{})},{merge:true});await addDoc(collection(fs,'seen/'+uid+'/v'),v)}catch{}
 }
 window.__fbSeen=async()=>{const s=await getDocs(collection(fs,'seen'));const o={};s.forEach(d=>o[d.id]=d.data());return o};
-window.__fbSeenHist=async uid=>{const s=await getDocs(query(collection(fs,'seen/'+uid+'/v'),orderBy('t','desc'),limit(15)));return s.docs.map(d=>d.data())};
+window.__fbSeenHist=async uid=>{const s=await getDocs(query(collection(fs,'seen/'+uid+'/v'),orderBy('t','desc'),limit(5)));return s.docs.map(d=>d.data())};
 onSnapshot(doc(fs,'pub/members'),s=>{pub=s.exists()?s.data():null;fillLogin()},()=>{});
 
 function fillLogin(){
