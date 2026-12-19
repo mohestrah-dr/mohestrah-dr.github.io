@@ -425,7 +425,7 @@ function render(){
   $('tabS').hidden=!st.isAdmin;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions(days);if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}
+  renderWho();renderHead(days);renderQ();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions(days);{const sig=JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}
 }
 function renderWho(){
   const w=$('who');
@@ -613,10 +613,15 @@ function pushPanel(){
 }
 function bindPush(){
   const err=m=>{const e=$('pErr');if(e){e.textContent=m;e.hidden=false}};
-  $('pOn')&&($('pOn').onclick=async()=>{$('pOn').disabled=true;try{await enablePush();openBell()}catch(x){err(x.message||'تعذّر التفعيل.');$('pOn').disabled=false}});
+  $('pOn')&&($('pOn').onclick=async()=>{$('pOn').disabled=true;try{await enablePush();openBell();setTimeout(syncServer,800)}catch(x){err(x.message||'تعذّر التفعيل.');$('pOn').disabled=false}});
   $('pOff')&&($('pOff').onclick=async()=>{await disablePush();openBell()});
   $('pTest')&&($('pTest').onclick=async()=>{$('pTest').disabled=true;const r=await pushNotify({id:'test:'+me+':'+Date.now(),to:me,body:'هذا إشعار تجريبي، الإشعارات تعمل ✓'});$('pTest').textContent=r?.sent?'أُرسل ✓':'لم يُرسل، حاول لاحقاً';})}
 /* decisions on bookings are announced once by whichever member sees them first */
+async function syncServer(){
+  if(P||S.syncing)return;S.syncing=1;
+  try{const tok=await window.__fbToken?.();if(tok)await fetch(API+'/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:'{}'})}catch{}
+  S.syncing=0;
+}
 function announceDecisions(days){
   S.ann=S.ann||{};
   for(const d in days)for(const r of days[d]){
@@ -762,7 +767,7 @@ function renderB(days){
         :'<p><span class="st">بانتظار التصويت</span> '+b.y+' موافق · '+b.n+' رافض من '+b.N+'</p><p class="amt">يُحسم فور وصول أحد الطرفين إلى '+b.T+' أصوات، وإلا فبعد '+st.hours+' ساعات برأي أغلبية من صوّتوا. المتبقي: '+left(b.end-Date.now())+'.</p>';
       t+=voteList(b);
       let a='';
-      if(me&&b.mid===st.myMid)a+='<button data-un="'+esc(b.uid)+'">'+(b.s==='ok'?'إلغاء حجزي':'سحب طلبي')+'</button>'+(b.s==='pending'?wa(b):'');
+      if(me&&b.mid===st.myMid)a+=(b.s==='ok'&&k>=today?'<button class="pri" data-remind="'+esc(b.key)+'">🔔 ذكّر الأعضاء بحجزي</button>':'')+'<button data-un="'+esc(b.uid)+'">'+(b.s==='ok'?'إلغاء حجزي':'سحب طلبي')+'</button>'+(b.s==='pending'?wa(b):'');
       if(st.isAdmin){
         if(b.s==='pending')a+='<button class="pri" data-dec="ok|'+esc(b.key)+'">تأكيد مباشر</button><button data-dec="no|'+esc(b.key)+'">رفض مباشر</button>';
         if(b.s==='ok'&&b.mid!==st.myMid)a+='<button data-dec="cancel|'+esc(b.key)+'">إلغاء الحجز</button>';
@@ -883,6 +888,9 @@ $('sStartSave').onclick=()=>{const v=$('sStart').value;if(/^\d{4}-\d{2}$/.test(v
 $('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b){S.sel=b.dataset.d;render()}};
 $('dBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.un){const uid=b.dataset.un;if(uid!==me)return;const{[S.sel]:_,...rest}=U[me]?.books||{};run(()=>putUser(me,{books:rest})).then(render)}
+  else if(b.dataset.remind){const key=b.dataset.remind,day=fmtD(S.sel);b.disabled=true;
+    pushNotify({id:'man:'+key+':'+Math.floor(Date.now()/36e5),to:'all',tag:'remind:'+S.sel,body:'تذكير: العضو '+nameOf(st.myMid)+' حاجز الاستراحة '+(S.sel===today?'اليوم':day)+'، لا أشوفك موطوط إلا إذا وصلتك دعوة خاصة. وشكراً لتفهمكم 🙏'})
+      .then(r=>{b.textContent=r?.dup?'أُرسل التذكير قبل قليل':r?.ok?'✓ أُرسل التذكير ('+(r.sent||0)+')':'تعذّر الإرسال';setTimeout(()=>{b.disabled=false;render()},4000)})}
   else if(b.dataset.dec!=null){const i=b.dataset.dec.indexOf('|'),v=b.dataset.dec.slice(0,i),key=b.dataset.dec.slice(i+1);adminSet({['dec.'+key]:v||null})}};
 $('alertGo').onclick=()=>{S.sel=S.need;S.cal=S.need.slice(0,7);go('b')};
 $('upList').onclick=e=>{const li=e.target.closest('[data-go]');if(li){S.sel=li.dataset.go;S.cal=S.sel.slice(0,7);render()}};
