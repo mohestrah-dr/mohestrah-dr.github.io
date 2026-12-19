@@ -25,7 +25,11 @@ h1,h2,h3,.sec{font-family:"Lalezar","IBM Plex Sans Arabic",sans-serif;font-weigh
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header{background:var(--sand);position:relative;padding:26px 0 30px}
+header{background:#e2d2b2 url(hdr-light.svg) left 0 bottom 10px/auto 150px no-repeat;position:relative;padding:22px 0 150px}
+:root[data-theme=dark] header{background-color:#1f1a15;background-image:url(hdr-dark.svg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) header{background-color:#1f1a15;background-image:url(hdr-dark.svg)}}
+.hd{align-items:flex-start!important}.cake svg{display:none}.cake{align-self:flex-start;margin-top:44px}
+@media(max-width:480px){header{background-size:auto 128px;padding-bottom:128px}.cake{margin-top:40px}}
 header::after,.ft::before{content:"";position:absolute;inset-inline:0;height:12px;background-size:16px 12px;background-repeat:repeat-x}
 header::after{bottom:-1px;background-image:linear-gradient(135deg,var(--bg) 6px,transparent 0),linear-gradient(225deg,var(--bg) 6px,transparent 0);background-position:0 100%}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:16px}
@@ -163,7 +167,7 @@ b.dim{color:var(--mute);font-weight:500}
 </style>
 <script>try{const t=localStorage.getItem('estraha.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 <script>window.__fbReady=new Promise(r=>window.__fbResolve=r);window.claude={use:n=>window.__fbReady.then(f=>f(n))};</script>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#dccbab"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="الاستراحة">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#e2d2b2"><link rel="apple-touch-icon" href="logo-180.png"><link rel="icon" type="image/png" href="logo-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="الاستراحة">
 </head>
 <body class="locked">
 <div id="login">
@@ -533,7 +537,7 @@ const canApprove=t=>st.isAdmin&&(owner||t.uid!==me);
 function renderHead(days){
   const T=st.T=stmt(S.month);
   const due=dueOf(S.month),since=Number(st.g('set.since')?.v)||2015,yrs=new Date().getFullYear()-since;
-  $('hSub').textContent='كشف حساب '+fmtM(S.month)+(due!=null?' · القطة '+num(due)+' ريال':'');
+  $('hSub').textContent=fmtM(S.month);
   $('yrs').textContent=yrs;$('since').textContent='من '+since;
   const ap=st.isAdmin?T.pending.filter(canApprove):[];
   $('alert2').hidden=!ap.length;$('alert2T').textContent=ap.length===1?'دفعة من '+short(ap[0].mid)+' بقيمة '+num(ap[0].amt)+' ريال بانتظار اعتمادك':ap.length+' دفعات بانتظار اعتمادك';
