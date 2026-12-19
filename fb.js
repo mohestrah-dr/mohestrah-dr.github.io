@@ -91,6 +91,7 @@ window.__fbNewLogin=async(mid,oldUid)=>{
 window.__fbSyncNames=(name,list)=>setDoc(doc(fs,'pub/members'),{name,list},{merge:true});
 window.__fbLogins=()=>pub?.login||{};
 window.__fbChangePin=async pin=>{if(!pinOk(pin))throw new Error('الرقم السري 6 أرقام.');try{await updatePassword(auth.currentUser,pin)}catch(x){throw new Error(err(x))}};
+window.__fbToken=()=>auth.currentUser?auth.currentUser.getIdToken():Promise.resolve(null);
 window.__fbSignOut=()=>signOut(auth).then(()=>location.reload());
 
 onAuthStateChanged(auth,async u=>{

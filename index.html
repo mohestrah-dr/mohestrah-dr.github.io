@@ -135,6 +135,8 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;bo
 .bellb .badge{position:absolute;top:2px;inset-inline-end:2px;margin:0}
 nav .badge{min-width:16px;height:16px;line-height:16px;font-size:10px;padding:0 4px;margin-inline-start:2px;vertical-align:1px}
 .themeb{position:absolute!important;top:10px;left:10px;z-index:2;border-radius:50%!important;background:rgb(255 255 255/.18)!important}
+ul.fx li{padding:8px 0}.fxt{flex:none;min-width:4.6em;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}.vs{color:var(--mute);font-weight:400}.fxbox{margin-top:14px;padding-top:6px;border-top:1px solid var(--line)}
+.pushbox{background:var(--card);border-radius:12px;padding:12px 14px;margin:6px 0 12px;font-size:15px}.pushbox p{margin:0 0 6px}.pushbox .ok{color:var(--green);font-weight:700}
 ul.bl li{cursor:pointer;padding:12px 4px}ul.bl li.new .nm{font-weight:700}.mbox{max-height:85vh;overflow:auto}
 .card{background:var(--card);border-radius:14px;padding:18px;margin-bottom:14px}.card h4{margin:0 0 6px}.card label{display:block;margin-top:14px}.card ul.list{padding:0}.card select{width:100%}
 .card ul.list li{padding:12px 0}
@@ -213,6 +215,7 @@ b.dim{color:var(--mute);font-weight:500}
   <button id="bell" class="bellb" type="button" aria-label="التنبيهات" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellN" hidden></span></button>
 </div></nav>
 <div class="wrap"><div id="pv" hidden><span id="pvT"></span><a href="#" id="pvX">إنهاء المعاينة</a></div><div id="msg" hidden></div>
+  <div id="pTip" class="alertb" hidden><span>فعّل الإشعارات لتصلك التنبيهات على جوالك حتى وهو مقفل</span><span class="row" style="margin:0"><button class="pri" id="pTipGo">تفعيل</button><button id="pTipNo">لاحقاً</button></span></div>
   <div id="alert2" class="alertb" hidden><span id="alert2T"></span><button class="pri" id="alert2Go">مراجعة</button></div>
   <div id="alert" hidden><span id="alertT"></span><button class="pri" id="alertGo">صوّت الآن</button></div></div>
 
@@ -267,6 +270,7 @@ b.dim{color:var(--mute);font-weight:500}
       <input id="dNote" placeholder="ملاحظة (اختياري): عزيمة، جلسة عائلية…" maxlength="80">
       <button class="pri" id="dBook">اطلب حجز هذا اليوم</button>
     </div>
+    <div id="dFx" class="fxbox" hidden></div>
     <div class="vote" id="dVote" hidden>
       <p id="vNow"></p>
       <input id="vReason" placeholder="السبب (إلزامي عند الرفض)" maxlength="120">
@@ -421,7 +425,7 @@ function render(){
   $('tabS').hidden=!st.isAdmin;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderB(days);renderM();renderS();renderBell(days);fillProofs();
+  renderWho();renderHead(days);renderQ();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions(days);if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}
 }
 function renderWho(){
   const w=$('who');
@@ -551,6 +555,8 @@ const seenKey=()=>'estraha.seen.'+(me||'');
 function getSeen(){try{const v=Number(localStorage.getItem(seenKey()));if(v)return v;const now=Date.now();localStorage.setItem(seenKey(),String(now));return now}catch{return S.seen||(S.seen=Date.now())}}
 function setSeen(){const now=Date.now();S.seen=now;try{localStorage.setItem(seenKey(),String(now))}catch{}}
 function renderBell(days){
+  let tipOff=false;try{tipOff=!!localStorage.getItem('estraha.ptip')}catch{}
+  const ps=me&&!P?pushState():'';$('pTip').hidden=tipOff||!(ps==='off'||ps==='ios');
   const b=$('bell');b.hidden=!me||P==='new';if(b.hidden)return;
   const ev=S.ev=events(days),seen=getSeen(),n=ev.filter(e=>e.at>seen).length;
   $('bellN').textContent=n>9?'9+':n||'';$('bellN').hidden=!n;
@@ -559,8 +565,79 @@ function renderBell(days){
 function openBell(){
   const seen=getSeen(),ev=S.ev||[];
   const when=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'الآن':m<60?'قبل '+m+' دقيقة':m<1440?'قبل '+Math.round(m/60)+' ساعة':new Date(t).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'short'})};
-  modal('<h3>التنبيهات</h3>'+(ev.length?'<ul class="lines bl">'+ev.map((e,i)=>'<li data-ev="'+i+'" class="'+(e.at>seen?'new':'')+'" role="button" tabindex="0"><span class="nm">'+esc(e.txt)+'<small>'+esc(when(e.at))+'</small></span>'+(e.at>seen?'<i class="pd"></i>':'')+'</li>').join('')+'</ul>':'<p class="amt">لا توجد تنبيهات بعد.</p>'));
-  setSeen();renderBell(bookings());
+  modal('<h3>التنبيهات</h3>'+pushPanel()+(ev.length?'<ul class="lines bl">'+ev.map((e,i)=>'<li data-ev="'+i+'" class="'+(e.at>seen?'new':'')+'" role="button" tabindex="0"><span class="nm">'+esc(e.txt)+'<small>'+esc(when(e.at))+'</small></span>'+(e.at>seen?'<i class="pd"></i>':'')+'</li>').join('')+'</ul>':'<p class="amt">لا توجد تنبيهات بعد.</p>'));
+  setSeen();renderBell(bookings());bindPush();
+}
+/* ---------- push notifications + fixtures (server: Cloudflare Worker) ---------- */
+const API='https://mohestrah-api.mohfahad412.workers.dev';
+const VAPID_PUB='BO_neJD49dIBoK97SFRqwGpnU_cnjmmHS-pLV2pfs50hvkq3XC866tPYEjXRwfz05zcGCbPhm5jr5mPOk1RYkjM';
+const b64u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const endKey=ep=>'d'+[...ep].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36);
+let myEnd=null;
+if(pushOK)navigator.serviceWorker.register('sw.js').then(r=>r.pushManager.getSubscription()).then(s=>{myEnd=s?.endpoint||null}).catch(()=>{});
+function pushState(){
+  if(!pushOK)return isIOS&&!standalone?'ios':'no';
+  if(isIOS&&!standalone)return 'ios';
+  if(Notification.permission==='denied')return 'denied';
+  return myEnd&&U[me]?.pushes?.[endKey(myEnd)]?'on':'off';
+}
+async function enablePush(){
+  const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted')throw new Error('لم تُسمح الإشعارات. فعّلها من إعدادات الجوال ثم حاول مرة أخرى.');
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u8(VAPID_PUB)});
+  const j=sub.toJSON();myEnd=j.endpoint;
+  await run(()=>putUser(me,{pushes:{...(U[me]?.pushes||{}),[endKey(j.endpoint)]:{endpoint:j.endpoint,keys:{p256dh:j.keys.p256dh,auth:j.keys.auth},at:Date.now(),ua:isIOS?'iPhone':navigator.platform||''}}}));
+}
+async function disablePush(){
+  try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager.getSubscription();if(sub){const k=endKey(sub.endpoint);await sub.unsubscribe();const{[k]:_,...rest}=U[me]?.pushes||{};await run(()=>putUser(me,{pushes:rest}))}}catch{}
+  myEnd=null;
+}
+async function pushNotify(ev){
+  if(P)return;
+  try{const tok=await window.__fbToken?.();if(!tok)return;
+    const r=await fetch(API+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({title:st.name,url:APP,...ev})});
+    return await r.json()}catch{return null}
+}
+function pushPanel(){
+  const s=pushState();
+  const t={on:'<p class="ok">✓ الإشعارات مفعّلة على هذا الجهاز.</p><div class="row"><button id="pTest">إرسال إشعار تجريبي لي</button><button id="pOff">إيقاف</button></div>',
+    off:'<p>فعّل الإشعارات لتصلك على جوالك عند طلب حجز أو حسمه، وعند اعتماد الدفعات.</p><div class="row"><button class="pri" id="pOn">تفعيل الإشعارات</button></div>',
+    ios:'<p>على الآيفون: أضف التطبيق إلى الشاشة الرئيسية من Safari (زر المشاركة ← «إضافة إلى الشاشة الرئيسية»)، ثم افتحه من الأيقونة وفعّل الإشعارات من هنا.</p>',
+    denied:'<p>الإشعارات ممنوعة لهذا التطبيق. فعّلها من إعدادات الجوال، ثم ارجع هنا.</p>',
+    no:'<p>هذا الجهاز أو المتصفح لا يدعم الإشعارات.</p>'}[s];
+  return '<div class="pushbox">'+t+'<p class="warn" id="pErr" hidden></p></div>';
+}
+function bindPush(){
+  const err=m=>{const e=$('pErr');if(e){e.textContent=m;e.hidden=false}};
+  $('pOn')&&($('pOn').onclick=async()=>{$('pOn').disabled=true;try{await enablePush();openBell()}catch(x){err(x.message||'تعذّر التفعيل.');$('pOn').disabled=false}});
+  $('pOff')&&($('pOff').onclick=async()=>{await disablePush();openBell()});
+  $('pTest')&&($('pTest').onclick=async()=>{$('pTest').disabled=true;const r=await pushNotify({id:'test:'+me+':'+Date.now(),to:me,body:'هذا إشعار تجريبي، الإشعارات تعمل ✓'});$('pTest').textContent=r?.sent?'أُرسل ✓':'لم يُرسل، حاول لاحقاً';})}
+/* decisions on bookings are announced once by whichever member sees them first */
+function announceDecisions(days){
+  S.ann=S.ann||{};
+  for(const d in days)for(const r of days[d]){
+    if(r.s==='pending'||d<today||S.ann[r.key])continue;
+    const dec=st.g('dec.'+r.key),early=r.y>=r.T||r.n>=r.T;
+    const t=r.forced?dec?.at:(early&&r.votes.length?Math.max(...r.votes.map(v=>v.at||0)):r.end);
+    S.ann[r.key]=1;
+    if(!t||Date.now()-t>6*3600e3)continue;
+    const w={ok:'تأكد',no:'رُفض',cancel:'أُلغي'}[r.s];
+    pushNotify({id:'dec:'+r.key+':'+r.s,to:'all',self:true,tag:'bk:'+r.date,body:w+' حجز '+nameOf(r.mid)+' يوم '+fmtD(r.date)+(r.forced?' (قرار مشرف)':'')});
+  }
+}
+/* fixtures for the chosen day */
+const FX={};
+function loadFx(k){
+  const box=$('dFx');if(!k){box.hidden=true;return}
+  box.hidden=false;
+  const show=list=>{if(S.sel!==k)return;box.innerHTML='<h5>المباريات في هذا اليوم</h5>'+(list==null?'<p class="amt">تعذّر جلب جدول المباريات الآن.</p>':list.length?'<ul class="lines fx">'+list.map(m=>'<li><span class="fxt">'+esc(new Date(m.t).toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Riyadh'}))+'</span><span class="nm">'+esc(m.home)+' <span class="vs">×</span> '+esc(m.away)+(m.score&&m.state!=='pre'?' <b>'+esc(m.score)+'</b>':'')+'<small>'+esc(m.comp)+(m.final?' · نهائي':'')+'</small></span></li>').join('')+'</ul>':'<p class="amt">لا توجد مباريات للهلال أو النصر أو مانشستر يونايتد أو توتنهام، ولا مباريات أبطال أوروبا أو نهائيات في السعودية.</p>')};
+  if(k in FX)return show(FX[k]);
+  box.innerHTML='<h5>المباريات في هذا اليوم</h5><p class="amt">جارٍ التحميل…</p>';
+  fetch(API+'/fixtures?date='+k.replace(/-/g,'')).then(r=>r.ok?r.json():null).then(j=>{FX[k]=j?j.matches:null;show(FX[k])}).catch(()=>{FX[k]=null;show(null)});
 }
 function renderQ(){
   const T=st.T,M=S.month;
@@ -793,11 +870,14 @@ $('txFile').onchange=()=>{const f=$('txFile').files[0],im=$('txPrev');if(!f){im.
 $('alert2Go').onclick=()=>{go('q');setTimeout(()=>$('apprCard').scrollIntoView({block:'start'}),50)};
 $('apprList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ap){const[v,uid,id]=b.dataset.ap.split('|');
-    if(v==='ok')adminSet({['txok.'+uid+'.'+id]:{s:'ok'}}).then(()=>msg('تم اعتماد الدفعة.'));
+    if(v==='ok'){const t=(st.T.pending||[]).find(x=>x.uid===uid&&x.id===id);adminSet({['txok.'+uid+'.'+id]:{s:'ok'}}).then(()=>{msg('تم اعتماد الدفعة.');if(t){
+      pushNotify({id:'ap:'+uid+':'+id+':me',to:uid,tag:'pay:'+id,body:'اعتُمدت دفعتك '+num(t.amt)+' ريال'+(t.note?' ('+t.note+')':'')});
+      pushNotify({id:'ap:'+uid+':'+id+':all',to:'all',except:[uid],tag:'pay:'+id,body:'اعتُمدت '+(t.type==='bill'?'فاتورة':'دفعة قطة')+' '+nameOf(t.mid)+' بمبلغ '+num(t.amt)+' ريال'})}})}
     else{const r=[...document.querySelectorAll('[data-rejfor]')].find(x=>x.dataset.rejfor===uid+'|'+id);if(r){r.hidden=false;r.querySelector('input').focus()}}}
   else if(b.dataset.rejsave){const[uid,id]=b.dataset.rejsave.split('|');const inp=b.parentNode.querySelector('input'),reason=inp.value.trim().slice(0,120);
     if(!reason){inp.placeholder='اكتب سبب الرفض أولاً';inp.focus();return}
-    adminSet({['txok.'+uid+'.'+id]:{s:'no',reason}}).then(()=>msg('رُفضت الدفعة.'))}};$('txSave').onclick=saveTx;$('txCancel').onclick=()=>{$('txForm').hidden=true};
+    const t=(st.T.pending||[]).find(x=>x.uid===uid&&x.id===id);
+    adminSet({['txok.'+uid+'.'+id]:{s:'no',reason}}).then(()=>{msg('رُفضت الدفعة.');if(t)pushNotify({id:'rj:'+uid+':'+id,to:uid,tag:'pay:'+id,body:'رُفضت دفعتك '+num(t.amt)+' ريال — '+reason})})}};$('txSave').onclick=saveTx;$('txCancel').onclick=()=>{$('txForm').hidden=true};
 $('sMonPrev').onclick=()=>{S.month=addM(S.month,-1);render()};$('sMonNext').onclick=()=>{S.month=addM(S.month,1);render()};
 $('sStartSave').onclick=()=>{const v=$('sStart').value;if(/^\d{4}-\d{2}$/.test(v))adminSet({'set.start':v}).then(()=>msg('تم الحفظ.'))};
 $('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b){S.sel=b.dataset.d;render()}};
@@ -813,11 +893,14 @@ function vote(v){
   $('vErr').hidden=true;
   run(()=>putUser(me,{votes:{...(U[me]?.votes||{}),[key]:{v,reason,at:Date.now()}}})).then(()=>{$('vReason').value='';render()});
 }
+$('pTipGo').onclick=()=>openBell();$('pTipNo').onclick=()=>{try{localStorage.setItem('estraha.ptip','1')}catch{}$('pTip').hidden=true};
 $('vYes').onclick=()=>vote('yes');$('vNo').onclick=()=>vote('no');
 setInterval(()=>{if(ready)render()},60000);
 $('dBook').onclick=()=>{const k=S.sel,note=$('dNote').value.trim().slice(0,80);if(!k||!me||!st.myMid)return;
   if(bookings()[k]?.active){msg('هذا اليوم عليه طلب أو حجز قائم.');return}
-  run(()=>putUser(me,{books:{...(U[me]?.books||{}),[k]:{note,at:Date.now()}}})).then(()=>{$('dNote').value='';render()})};
+  const at=Date.now();
+  run(()=>putUser(me,{books:{...(U[me]?.books||{}),[k]:{note,at}}})).then(()=>{$('dNote').value='';render();
+    pushNotify({id:'bk:'+k+'|'+st.myMid+'|'+at,to:'all',tag:'bk:'+k,body:nameOf(st.myMid)+' طلب حجز '+fmtD(k)+(note?' ('+note+')':'')+' — صوّت عليه'})})};
 $('mList').onclick=e=>{
   const c=e.target.closest('button');if(!c)return;
   if(c.dataset.claim){run(()=>putUser(me,{mid:c.dataset.claim,claimedAt:Date.now()})).then(render)}
