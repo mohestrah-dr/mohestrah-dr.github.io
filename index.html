@@ -164,6 +164,10 @@ b.dim{color:var(--mute);font-weight:500}
 .bigpin{font-size:44px;font-weight:700;letter-spacing:.25em;text-align:center;margin:6px 0;font-variant-numeric:tabular-nums}
 #lb img{max-width:100%;max-height:90vh;border-radius:10px}
 .who button{min-height:32px;padding:3px 10px;font-size:13px;background:transparent;color:inherit;border:1px solid currentColor}
+.ph .phd{display:flex;justify-content:space-between;align-items:center;gap:12px}.ph h2{margin:0;font-size:30px;line-height:1.2}.ph .amt{margin:2px 0 0}
+.pbal{text-align:center;background:var(--bg);border-radius:12px;padding:10px 16px;flex:none}.pbal small{display:block;color:var(--mute);font-size:12px}.pbal b{font-size:24px;font-variant-numeric:tabular-nums}
+.pbal.pos b,.pstat.pos{color:var(--green)}.pbal.neg b,.pstat.neg{color:var(--red)}.pstat{margin:12px 0 0;font-weight:600}
+#pMonths .st{margin-top:0}
 </style>
 <script>try{const t=localStorage.getItem('estraha.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 <script>window.__fbReady=new Promise(r=>window.__fbResolve=r);window.claude={use:n=>window.__fbReady.then(f=>f(n))};</script>
@@ -214,6 +218,7 @@ b.dim{color:var(--mute);font-weight:500}
 </header>
 <nav><div class="wrap" role="tablist">
   <button role="tab" data-t="q">الحساب <span class="badge" id="badge2" hidden></span></button>
+  <button role="tab" data-t="p" id="tabP" hidden>حسابي</button>
   <button role="tab" data-t="b">الحجوزات <span class="badge" id="badge" hidden></span></button>
   <button role="tab" data-t="m">الأعضاء</button>
   <button role="tab" data-t="s" id="tabS" hidden>الإعدادات</button>
@@ -271,6 +276,25 @@ b.dim{color:var(--mute);font-weight:500}
 </div></footer>
 </section>
 
+<section id="p" role="tabpanel" hidden><div class="wrap">
+  <div class="card ph" id="pHead"></div>
+  <div class="tiles" id="pTiles"></div>
+  <h3 class="sec"><span>القطة الشهرية</span></h3>
+  <p class="amt">تُحتسب دفعاتك المعتمدة على الأشهر بالترتيب من أول شهر، فيظهر لكل شهر هل غطّته دفعاتك أو لا.</p>
+  <ul class="lines" id="pMonths"></ul>
+  <h3 class="sec"><span id="pBookH">حجوزاتك</span></h3>
+  <ul class="lines" id="pBook"></ul>
+  <h3 class="sec"><span>حركاتك</span></h3>
+  <ul class="lines tx" id="pTx"></ul>
+  <h3 class="sec"><span>معلومات أخرى</span></h3>
+  <ul class="lines" id="pMore"></ul>
+  <div class="card" style="margin-top:22px">
+    <h4>تقرير حسابي</h4>
+    <p class="amt">تقرير بحسابك أنت فقط: الرصيد، والقطة شهراً بشهر، وآخر الحركات، والحجوزات.</p>
+    <div class="row"><button class="pri" id="pPdf">تقرير PDF</button><button id="pImg">صورة</button></div>
+    <p class="warn" id="pErr" hidden></p>
+  </div>
+</div></section>
 <section id="b" role="tabpanel" hidden><div class="wrap">
   <div class="mbar"><button id="bPrev" aria-label="الشهر السابق">›</button><h2 id="bTitle"></h2><button id="bNext" aria-label="الشهر التالي">‹</button></div>
   <div class="cal" id="cal"></div>
@@ -447,12 +471,12 @@ function needMe(days){
 function render(){
   compute();
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
-  if(S.tab==='s'&&!st.isAdmin)S.tab='q';
-  for(const t of['q','b','m','s'])$(t).hidden=S.tab!==t;
-  $('tabS').hidden=!st.isAdmin;
+  if(S.tab==='s'&&!st.isAdmin)S.tab='q';if(S.tab==='p'&&!st.myMid)S.tab='q';
+  for(const t of['q','p','b','m','s'])$(t).hidden=S.tab!==t;
+  $('tabS').hidden=!st.isAdmin;$('tabP').hidden=!st.myMid;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions(days);{const sig=JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}
+  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions(days);{const sig=JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}
 }
 function renderWho(){
   const w=$('who');
@@ -1226,6 +1250,109 @@ function drawSeen(){
 $('sSeenList').onclick=async e=>{const li=e.target.closest('[data-seen]');if(!li)return;const mid=li.dataset.seen;S.seenOpen=S.seenOpen===mid?null:mid;drawSeen();
   const uid=st.uidOf(mid);if(S.seenOpen&&uid&&S.seen?.[uid]){S.seenHist=S.seenHist||{};try{S.seenHist[uid]=await window.__fbSeenHist?.(uid)||[]}catch{S.seenHist[uid]=[]}drawSeen()}};
 $('sSeenRe').onclick=()=>{$('sSeenList').innerHTML='<li class="amt">جارٍ التحميل…</li>';loadSeen()};
+/* ---------- my profile: one member's own months, payments, bookings and a report ---------- */
+function myMonths(mid){
+  const cur=mk(new Date()),tx=txOf(mid),okTx=tx.filter(t=>t.status==='ok');
+  let credit=okTx.reduce((s,t)=>s+SIGN[t.type]*t.amt,0);const total=credit;
+  const rows=[];let cum=0;
+  for(const m of monthsTo(cur)){const due=dueOf(m)||0;const avail=Math.max(total-cum,0),cov=Math.min(avail,due);
+    rows.push({m,due,cov,s:due===0?'free':cov>=due-0.005?'ok':cov>0?'part':'no',paidIn:okTx.filter(t=>t.type==='qatta'&&(t.date||'').startsWith(m)).reduce((s,t)=>s+t.amt,0)});cum+=due}
+  let m=addM(cur,1),i=0;
+  while(i++<6){const due=dueOf(m)||0;if(!due||total-cum<due-0.005)break;rows.push({m,due,cov:due,s:'pre',paidIn:0});cum+=due;m=addM(m,1)}
+  return rows.reverse();
+}
+const MST={ok:['مدفوعة','ok'],pre:['مدفوعة مقدماً','ok'],part:['مدفوعة جزئياً','wait'],no:['غير مدفوعة','bad'],free:['بدون قطة','']};
+function profileData(){
+  const mid=st.myMid,cur=mk(new Date()),a=acct(mid,cur),months=myMonths(mid),days=bookings(),yr=String(new Date().getFullYear());
+  const mine=Object.values(days).flat().filter(r=>r.mid===mid).sort((x,y)=>y.date.localeCompare(x.date));
+  const others=Object.values(days).flat().filter(r=>r.mid!==mid&&r.date.startsWith(yr));
+  const voted=others.filter(r=>r.votes.some(v=>v.mid===mid)).length;
+  const okTx=a.tx.filter(t=>t.status==='ok');
+  const late=months.filter(r=>r.s==='no'||r.s==='part').length;
+  return{mid,name:nameOf(mid),cur,a,months,late,
+    role:owner?'مالك التطبيق':st.isAdmin?'مشرف':'عضو',since:(U[me]?.claimedAt>1.6e12?U[me].claimedAt:null),
+    bills:okTx.filter(t=>t.type==='bill').reduce((s,t)=>s+t.amt,0),
+    qattaPaid:okTx.filter(t=>t.type==='qatta').reduce((s,t)=>s+t.amt,0),
+    bookYr:mine.filter(r=>r.date.startsWith(yr)&&r.s==='ok').length,
+    upcoming:mine.filter(r=>r.date>=today&&(r.s==='ok'||r.s==='pending')).sort((x,y)=>x.date.localeCompare(y.date)),
+    recentBooks:mine.slice(0,5),others:others.length,voted,yr};
+}
+const bS=r=>r.s==='ok'?['معتمد','ok']:r.s==='pending'?['بانتظار التصويت','wait']:r.s==='cancel'?['ملغى','bad']:['مرفوض','bad'];
+function renderP(){
+  if(S.tab!=='p'||!st.myMid)return;
+  const D=profileData(),a=D.a,cls=a.bal>0?'pos':a.bal<0?'neg':'';
+  const status=a.bal>=0?(a.bal>0?'رصيدك دائن، لك عند الاستراحة '+num(a.bal)+' ريال':'حسابك مسدّد بالكامل'):'عليك '+num(-a.bal)+' ريال'+(D.late?' · '+D.late+(D.late===1?' شهر غير مكتمل':' أشهر غير مكتملة'):'');
+  $('pHead').innerHTML='<div class="phd"><div><h2>'+esc(D.name)+'</h2><p class="amt">'+esc(D.role)+(D.since?' · في التطبيق منذ '+esc(fmtDay(new Date(D.since).toISOString().slice(0,10))):'')+'</p></div>'
+    +'<div class="pbal '+cls+'"><small>رصيدك الآن</small><b>'+signed(a.bal)+'</b></div></div><p class="pstat '+cls+'">'+esc(status)+'</p>';
+  $('pTiles').innerHTML=[['القطة المدفوعة',D.qattaPaid],['مصاريف دفعتها للاستراحة',D.bills],['المستحق حتى الآن',a.due]].map(([l,v])=>'<div><strong>'+num(v)+'</strong><span>'+l+'</span></div>').join('');
+  $('pMonths').innerHTML=D.months.map(r=>{const[t,c]=MST[r.s];
+    return '<li><span class="nm">'+esc(fmtM(r.m))+'<small>القطة '+num(r.due)+' ريال'+(r.s==='part'?' · المغطّى '+num(r.cov):'')+(r.paidIn?' · دفعت هذا الشهر '+num(r.paidIn):'')+'</small></span><span class="st '+c+'">'+t+'</span></li>'}).join('')||'<li class="amt">لا توجد أشهر محتسبة بعد.</li>';
+  $('pTx').innerHTML=a.tx.slice(0,30).map(t=>{const chip=t.status==='pending'?'<span class="st wait">بانتظار الاعتماد</span>':t.status==='no'?'<span class="st bad">مرفوضة</span>':'';
+    return '<li>'+icon(iconFor(t))+'<span class="nm">'+esc(t.note||TYPES[t.type])+'<small>'+esc(fmtDay(t.date))+' · '+esc(TYPES[t.type])+(t.status==='no'&&t.reason?' · سبب الرفض: '+esc(t.reason):'')+'</small>'+chip+'</span>'+proofImg(t)+'<b class="'+(t.status==='ok'?'':'dim')+'">'+signed(SIGN[t.type]*t.amt)+'</b></li>'}).join('')||'<li class="amt">لا توجد حركات بعد.</li>';
+  $('pBook').innerHTML=(D.upcoming.length?D.upcoming:D.recentBooks).map(r=>{const[t,c]=bS(r);return '<li><span class="nm">'+esc(fmtD(r.date))+'<small>'+(r.note?esc(r.note)+' · ':'')+'موافقة '+r.y+' · رفض '+r.n+'</small></span><span class="st '+c+'">'+t+'</span></li>'}).join('')||'<li class="amt">لا توجد حجوزات باسمك.</li>';
+  $('pBookH').textContent=D.upcoming.length?'حجوزاتك القادمة':'آخر حجوزاتك';
+  const ps={on:'مفعّلة على هذا الجهاز',off:'غير مفعّلة على هذا الجهاز',ios:'تحتاج إضافة التطبيق للشاشة الرئيسية',denied:'ممنوعة من إعدادات الجوال',no:'غير مدعومة على هذا الجهاز'}[pushState()]||'';
+  $('pMore').innerHTML=[['حجوزاتك المعتمدة في '+D.yr,D.bookYr],['تصويتك على حجوزات الأعضاء في '+D.yr,D.others?D.voted+' من '+D.others+' ('+Math.round(D.voted/D.others*100)+'%)':'لا توجد'],['دفعات بانتظار الاعتماد',a.pendSum?num(a.pendSum)+' ريال':'لا يوجد'],['الإشعارات',ps]]
+    .map(([l,v])=>'<li><span class="nm">'+esc(l)+'</span><b style="font-size:15px;min-width:0">'+esc(String(v))+'</b></li>').join('');
+}
+/* report: drawn in the statement's style, one long page */
+async function drawProfile(){
+  const D=profileData(),W=760,P=40,SC=2,a=D.a;
+  const FH='"Lalezar","IBM Plex Sans Arabic",sans-serif',FT='"IBM Plex Sans Arabic",Tahoma,sans-serif';
+  try{await Promise.all(['52px Lalezar','400 16px "IBM Plex Sans Arabic"','700 20px "IBM Plex Sans Arabic"'].map(f=>document.fonts.load(f,'قطة')))}catch{}
+  const txs=a.tx.slice(0,15),icons={};for(const k of new Set(txs.map(iconFor)))icons[k]=await svgImg(IC[k],'0 0 24 24',XC.ink);
+  const ST={ok:XC.green,wait:'#9a6a1c',bad:XC.red,'':XC.mute};
+  const run=(c,paint)=>{
+    const R=W-P;let y=0;
+    const txt=(s,x,yy,font,color,align='right',maxW)=>{s=String(s);c.font=font;c.textAlign=align;c.direction=/^[−\-\d.,\s%]+$/.test(s)?'ltr':'rtl';c.fillStyle=color;
+      if(maxW&&c.measureText(s).width>maxW){while(s.length>1&&c.measureText(s+'…').width>maxW)s=s.slice(0,-1);s+='…'}if(paint)c.fillText(s,x,yy);return c.measureText(s).width};
+    const rect=(x,yy,w,h,col,r=0)=>{if(!paint)return;c.fillStyle=col;c.beginPath();c.roundRect?c.roundRect(x,yy,w,h,r):c.rect(x,yy,w,h);c.fill()};
+    const zig=(yy,up,col)=>{if(!paint)return;c.fillStyle=col;c.beginPath();for(let x=0;x<W;x+=16){c.moveTo(x,yy);c.lineTo(x+8,yy+(up?-9:9));c.lineTo(x+16,yy)}c.fill()};
+    const pill=(s,x,yy,kind)=>{c.font='600 13px '+FT;const w=c.measureText(s).width+22;rect(x,yy-17,w,26,kind==='ok'?'#e4eee5':kind==='bad'?'#f7e1dc':kind==='wait'?'#fbefd6':'#efe7d8',13);txt(s,x+w/2,yy+1,'600 13px '+FT,ST[kind],'center');return w};
+    const head=s=>{const w=txt(s,R,y+20,'26px '+FH,XC.ink);if(paint){c.strokeStyle=XC.rule;c.lineWidth=1;c.beginPath();c.moveTo(P,y+12);c.lineTo(R-w-16,y+12);c.stroke()}y+=46};
+    rect(0,0,W,168,XC.band);zig(168,true,XC.bg);
+    txt('كشف العضو',R,62,'26px '+FH,'#5f5446');txt(D.name,R,112,'46px '+FH,XC.ink,'right',W-2*P-230);
+    txt(D.role+' · '+st.name,R,146,'400 17px '+FT,'#5f5446','right',W-2*P-230);
+    rect(P,40,210,96,'#fbf8f2',14);txt('الرصيد الآن',P+190,70,'400 15px '+FT,XC.mute);txt(sgn(a.bal),P+190,116,'700 34px '+FT,a.bal>0?XC.green:a.bal<0?XC.red:XC.ink,'right');
+    y=200;
+    const st_=a.bal>=0?(a.bal>0?'رصيدك دائن بمبلغ '+num(a.bal)+' ريال':'حسابك مسدّد بالكامل'):'عليك '+num(-a.bal)+' ريال'+(D.late?' · '+D.late+' شهر غير مكتمل':'');
+    txt(st_,R,y+8,'600 18px '+FT,a.bal<0?XC.red:XC.green);y+=34;
+    const tw=(W-2*P-28)/3;[['القطة المدفوعة',D.qattaPaid],['مصاريف دفعتها',D.bills],['المستحق حتى الآن',a.due]].forEach(([l,v],i)=>{const x=R-(i+1)*tw-i*14;rect(x,y,tw,84,XC.card,12);txt(num(v),x+tw-18,y+40,'700 26px '+FT,XC.ink);txt(l,x+tw-18,y+66,'400 15px '+FT,XC.mute)});
+    y+=116;
+    head('القطة الشهرية');
+    D.months.forEach((r,i)=>{if(i%2===0)rect(P-8,y,W-2*P+16,42,XC.row,6);const[t,k]=MST[r.s];
+      txt(fmtM(r.m),R,y+27,'600 17px '+FT,XC.ink);txt('القطة '+num(r.due)+(r.s==='part'?' · المغطّى '+num(r.cov):''),R-170,y+27,'400 14px '+FT,XC.mute,'right',260);
+      c.font='600 13px '+FT;pill(t,P,y+25,k);y+=44});
+    y+=24;
+    head('آخر الحركات');
+    if(!txs.length){txt('لا توجد حركات بعد.',R,y+20,'400 16px '+FT,XC.mute);y+=40}
+    txs.forEach((t,i)=>{
+      if(paint){c.fillStyle=XC.card;c.beginPath();c.arc(R-19,y+26,19,0,7);c.fill();const im=icons[iconFor(t)];if(im)c.drawImage(im,R-29,y+16,20,20)}
+      txt(t.note||TYPES[t.type],R-50,y+22,'600 17px '+FT,XC.ink,'right',W-2*P-260);
+      txt(fmtDay(t.date)+' · '+TYPES[t.type],R-50,y+43,'400 13.5px '+FT,XC.mute,'right',W-2*P-260);
+      txt(sgn(SIGN[t.type]*t.amt),P,y+32,'700 18px '+FT,t.status==='ok'?XC.ink:XC.mute,'left');
+      if(t.status!=='ok')pill(t.status==='no'?'مرفوضة':'بانتظار الاعتماد',P+100,y+31,t.status==='no'?'bad':'wait');
+      if(paint&&i<txs.length-1){c.fillStyle=XC.hair;c.fillRect(P,y+53,W-2*P,1)}y+=54});
+    y+=24;
+    head('الحجوزات والمشاركة');
+    [['حجوزاتك المعتمدة في '+D.yr,String(D.bookYr)],['حجوزاتك القادمة',D.upcoming.length?D.upcoming.map(r=>dm(r.date)).join('، '):'لا يوجد'],['تصويتك على حجوزات الأعضاء',D.others?D.voted+' من '+D.others:'لا يوجد'],['دفعات بانتظار الاعتماد',a.pendSum?num(a.pendSum)+' ريال':'لا يوجد']]
+      .forEach(([l,v],i)=>{if(i%2===0)rect(P-8,y,W-2*P+16,40,XC.row,6);txt(l,R,y+26,'400 16px '+FT,XC.ink);txt(v,P,y+26,'700 16px '+FT,XC.ink,'left',280);y+=42});
+    y+=30;
+    if(paint){c.fillStyle=XC.dark;c.fillRect(0,y,W,104);zig(y,false,XC.bg)}
+    const d=new Date(),iss=String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+    txt('المدفوع',R,y+42,'400 15px '+FT,'#c9bda9');txt(num(a.paid),R,y+80,'700 26px '+FT,'#ffffff');
+    txt('المستحق',R-200,y+42,'400 15px '+FT,'#c9bda9');txt(num(a.due),R-200,y+80,'700 26px '+FT,XC.gold);
+    txt('صدر في '+iss,P,y+78,'400 14px '+FT,'#c9bda9','left');
+    return y+104};
+  const H=Math.ceil(run(document.createElement('canvas').getContext('2d'),false));
+  const cv=document.createElement('canvas');cv.width=W*SC;cv.height=H*SC;const c=cv.getContext('2d');c.scale(SC,SC);c.fillStyle=XC.bg;c.fillRect(0,0,W,H);run(c,true);
+  return{cv,D};
+}
+const pBusy=async(id,label,fn)=>{const b=$(id),err=$('pErr');if(b.disabled||!st.myMid)return;err.hidden=true;b.disabled=true;b.textContent='جارٍ التجهيز…';
+  try{await fn()}catch(e){err.textContent='تعذّر التصدير: '+(e?.message||'');err.hidden=false}b.disabled=false;b.textContent=label};
+$('pPdf').onclick=()=>pBusy('pPdf','تقرير PDF',async()=>{const{cv,D}=await drawProfile(),jb=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));
+  await shareOrDownload(pdfFromJpeg(await toBytes(jb),595,Math.round(595*cv.height/cv.width),cv.width,cv.height),'كشف '+D.name+' '+D.cur+'.pdf')});
+$('pImg').onclick=()=>pBusy('pImg','صورة',async()=>{const{cv,D}=await drawProfile(),b=await new Promise(r=>cv.toBlob(r,'image/png'));await shareOrDownload(b,'كشف '+D.name+' '+D.cur+'.png')});
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
