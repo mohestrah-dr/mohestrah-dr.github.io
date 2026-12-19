@@ -160,6 +160,14 @@ b.dim{color:var(--mute);font-weight:500}
 .bigpin{font-size:44px;font-weight:700;letter-spacing:.25em;text-align:center;margin:6px 0;font-variant-numeric:tabular-nums}
 #lb img{max-width:100%;max-height:90vh;border-radius:10px}
 .who button{min-height:32px;padding:3px 10px;font-size:13px;background:transparent;color:inherit;border:1px solid currentColor}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}html body>#printArea#printArea{display:block!important;color:#000;background:#fff;font-size:11pt}
+ #printArea h1{font-size:18pt;margin:0 0 4px}#printArea h2{font-size:13pt;margin:18px 0 6px}#printArea p{margin:0 0 8px;color:#444}
+ #printArea table{width:100%;border-collapse:collapse;page-break-inside:auto}#printArea tr{page-break-inside:avoid}
+ #printArea th,#printArea td{border:1px solid #bbb;padding:4px 6px;text-align:start}#printArea th{background:#eee}
+ #printArea td.n{text-align:end;font-variant-numeric:tabular-nums;direction:ltr}#printArea .g{color:#2e6b3f}#printArea .r{color:#a63c22}
+ #printArea td:first-child,#printArea td.n{white-space:nowrap}html,body{background:#fff!important}
+ @page{size:A4;margin:12mm}}
 </style>
 <script>try{const t=localStorage.getItem('estraha.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 <script>window.__fbReady=new Promise(r=>window.__fbResolve=r);window.claude={use:n=>window.__fbReady.then(f=>f(n))};</script>
@@ -253,6 +261,12 @@ b.dim{color:var(--mute);font-weight:500}
   <ul class="lines" id="depList"></ul>
   <h3 class="sec" id="outH"><span>تحويل من حساب الاستراحة إلى</span></h3>
   <ul class="lines" id="outList"></ul>
+  <div class="card" id="expCard" hidden style="margin-top:22px">
+    <h4 id="expT">تصدير الكشف</h4>
+    <p class="amt">للمالك والمشرفين فقط: كشف الشهر المعروض بالأرصدة والقطة والمصروفات وكل الحركات.</p>
+    <div class="row"><button class="pri" id="xXls">ملف Excel</button><button id="xPdf">ملف PDF</button></div>
+    <p class="warn" id="xErr" hidden></p>
+  </div>
 </div>
 <footer class="ft"><div class="wrap ftin">
   <div><small>على الشباب</small><b class="gold" id="fOwe">0</b></div>
@@ -314,6 +328,16 @@ b.dim{color:var(--mute);font-weight:500}
     <label for="sTie">بعد انتهاء المهلة، عند التعادل أو عدم التصويت</label>
     <div class="row"><select id="sTie"><option value="ok">يُعتمد الحجز</option><option value="no">يُرفض الحجز</option></select><button class="pri" id="sTieSave">حفظ</button></div>
     <p class="amt">تأكيد حجز أو رفضه أو إلغاؤه مباشرة يتم من صفحة اليوم في تبويب الحجوزات.</p>
+  </div>
+  <div class="card" id="sPush" hidden>
+    <h4>إشعار للأعضاء</h4>
+    <p class="amt">لك وحدك كمالك. يصل الإشعار لمن فعّل الإشعارات في جواله.</p>
+    <label for="sPTo">إلى</label>
+    <select id="sPTo"></select>
+    <label for="sPMsg">نص الرسالة</label>
+    <textarea id="sPMsg" rows="3" maxlength="220" placeholder="اكتب رسالتك للأعضاء"></textarea>
+    <div class="row"><button class="pri" id="sPSend">إرسال</button><button id="sPTest">إشعار تجريبي</button></div>
+    <p class="amt" id="sPRes"></p>
   </div>
   <div class="card" id="sLogins" hidden>
     <h4>أرقام الدخول</h4>
@@ -685,6 +709,7 @@ function renderQ(){
   $('depList').innerHTML=T.deps.map(t=>'<li>'+icon('down')+'<span class="nm">'+esc(short(t.mid))+'<small>'+esc(dm(t.date))+(t.note?' · '+esc(t.note):'')+'</small></span>'+proofImg(t)+'<b>'+num(t.amt)+'</b></li>').join('')||'<li class="amt">لا توجد إيداعات في هذا الشهر.</li>';
   $('outH').hidden=$('outList').hidden=!T.outs.length;
   $('outList').innerHTML=T.outs.map(t=>'<li>'+icon('up')+'<span class="nm">'+esc(short(t.mid))+'<small>'+esc(dm(t.date))+(t.note?' · '+esc(t.note):'')+'</small></span><b>'+num(t.amt)+'</b></li>').join('');
+  $('expCard').hidden=!st.isAdmin;$('expT').textContent='تصدير كشف '+fmtM(S.month);
   $('fOwe').textContent=num(T.owe);$('fOwed').textContent=num(T.owed);
   $('fDate').textContent='صدر في '+new Date().toLocaleDateString('en-GB');
 }
@@ -822,7 +847,9 @@ function renderS(){
   const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v??''};
   set('sName',st.name);set('sAmt',defaultAmt());set('sMon',monthOverride(S.month));set('sHours',st.hours);set('sTie',st.tie);
   $('sMonL').textContent='مبلغ خاص لشهر '+fmtM(S.month);set('sStart',st.start);
-  $('sAdmins').hidden=!owner;$('sLogins').hidden=!owner;
+  $('sAdmins').hidden=!owner;$('sLogins').hidden=!owner;$('sPush').hidden=!owner;
+  if(owner){const opts='<option value="all">جميع الأعضاء</option>'+st.members.filter(m=>st.uidOf(m.id)).map(m=>'<option value="'+esc(st.uidOf(m.id))+'">'+esc(m.name)+'</option>').join('');
+    if($('sPTo').dataset.k!==opts){const v=$('sPTo').value;$('sPTo').innerHTML=opts;$('sPTo').dataset.k=opts;if(v)$('sPTo').value=v}}
   if(owner){const lg=window.__fbLogins?.()||{};
     $('sLogList').innerHTML=st.members.map(m=>{const has=!!lg[m.id];return '<li><span class="nm">'+esc(m.name)+'<small>'+(has?'له رقم سري':'لا يستطيع الدخول بعد')+'</small></span><button '+(has?'':'class="pri" ')+'data-newpin="'+esc(m.id)+'">'+(has?'رقم جديد':'إنشاء رقم سري')+'</button></li>'}).join('');
     const names=JSON.stringify(st.members.map(m=>[m.id,m.name]));if(names!==S.syncedNames){S.syncedNames=names;window.__fbSyncNames?.(st.name,st.members.map(m=>({id:m.id,name:m.name})))}}
@@ -969,10 +996,75 @@ async function connect(){
     db.collection('u').onSnapshot(s=>{const n={};s.docs.forEach(d=>n[d.id]={...d.data()});U=n;if(owner||st?.isAdmin)loadNames();done('u')},err);
   }catch(e){clearTimeout(timer);msg('حدث خطأ: '+(e?.message||''))}
 }
+/* ---------- owner: notifications to members ---------- */
+$('sPSend').onclick=async()=>{
+  if(!owner)return;const msg=$('sPMsg').value.trim(),to=$('sPTo').value||'all',res=$('sPRes');
+  if(!msg){res.textContent='اكتب نص الرسالة أولاً.';return}
+  $('sPSend').disabled=true;res.textContent='جارٍ الإرسال…';
+  const r=await pushNotify({id:'own:'+me+':'+Date.now(),to,self:to==='all',tag:'own:'+Date.now(),body:msg});
+  $('sPSend').disabled=false;
+  if(r?.ok){res.textContent='✓ أُرسل. عدد الأجهزة التي وصلها: '+(r.sent||0)+(r.total>(r.sent||0)?' (تعذّر '+(r.total-r.sent)+')':'')+'.';$('sPMsg').value=''}
+  else res.textContent='تعذّر الإرسال، حاول لاحقاً.';
+};
+$('sPTest').onclick=()=>{if(!owner)return;$('sPMsg').value='هذا إشعار تجريبي من تطبيق '+st.name+'، إذا وصلك فالإشعارات تعمل عندك ✓';$('sPSend').click()};
+
+/* ---------- admins: export the shown month as Excel or PDF ---------- */
+const XLSX_URL='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+function loadXlsx(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((ok,no)=>{const s=document.createElement('script');s.src=XLSX_URL;s.onload=()=>ok(window.XLSX);s.onerror=()=>no(new Error('تعذّر تحميل مكتبة Excel، تأكد من الاتصال بالإنترنت.'));document.head.appendChild(s)})}
+const stLabel=t=>t.status==='ok'?'معتمدة':t.status==='no'?'مرفوضة':'بانتظار الاعتماد';
+function exportData(){
+  const M=S.month,T=stmt(M),endM=M+'-99';
+  const bal=st.members.map(m=>({m,a:T.acc[m.id]})).sort((x,y)=>y.a.bal-x.a.bal);
+  const allTx=st.members.flatMap(m=>T.acc[m.id].tx.filter(t=>(t.date||'')<=endM).map(t=>({...t,name:m.name})))
+    .concat(expenses().filter(e=>(e.date||'')<=endM).map(e=>({...e,name:'صندوق الاستراحة',status:'ok'})))
+    .sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.at-b.at);
+  const amtOf=t=>t.type==='exp'?-t.amt:SIGN[t.type]*t.amt;
+  return{M,T,bal,allTx,amtOf};
+}
+const fileBase=M=>'كشف '+st.name+' '+M;
+async function shareOrDownload(blob,name){
+  const f=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){try{await navigator.share({files:[f],title:name});return}catch(e){if(e?.name==='AbortError')return}}
+  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+$('xXls').onclick=async()=>{
+  if(!st.isAdmin)return;const b=$('xXls'),err=$('xErr');err.hidden=true;b.disabled=true;b.textContent='جارٍ التجهيز…';
+  try{
+    const X=await loadXlsx(),{M,T,bal,allTx,amtOf}=exportData(),wb=X.utils.book_new();
+    wb.Workbook={Views:[{RTL:true}]};
+    const add=(name,rows,cols)=>{const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=cols.map(w=>({wch:w}));X.utils.book_append_sheet(wb,ws,name)};
+    add('الملخص',[['كشف '+st.name],['الشهر',fmtM(M)],['تاريخ التصدير',new Date().toLocaleString('ar-SA-u-nu-latn')],[],
+      ['البند','المبلغ (ريال)'],['القطة المستحقة لهذا الشهر',T.due],['قطة / إيداع هذا الشهر',T.depSum],['المصروفات هذا الشهر',T.expSum],
+      ['على الأعضاء (مجموع الأرصدة السالبة)',T.owe],['للأعضاء (مجموع الأرصدة الموجبة)',T.owed]],[36,16]);
+    add('الأرصدة',[['العضو','المدفوع حتى نهاية الشهر','المستحق حتى نهاية الشهر','الرصيد','بانتظار الاعتماد'],
+      ...bal.map(({m,a})=>[m.name,a.paid,a.due,a.bal,a.pendSum])],[24,20,20,12,16]);
+    add('حركات الشهر',[['التاريخ','العضو','النوع','الشرح','المبلغ'],
+      ...[...T.deps,...T.exps,...T.outs].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(t=>[t.date,t.mid?short(t.mid):'صندوق الاستراحة',TYPES[t.type],t.note||'',amtOf(t)])],[12,22,26,34,12]);
+    add('كل الحركات',[['التاريخ','العضو','النوع','الشرح','المبلغ','الحالة','سبب الرفض'],
+      ...allTx.map(t=>[t.date,t.name,TYPES[t.type],t.note||'',amtOf(t),stLabel(t),t.reason||''])],[12,22,26,34,12,16,24]);
+    const out=X.write(wb,{bookType:'xlsx',type:'array'});
+    await shareOrDownload(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fileBase(M)+'.xlsx');
+  }catch(e){err.textContent=e?.message||'تعذّر التصدير.';err.hidden=false}
+  b.disabled=false;b.textContent='ملف Excel';
+};
+$('xPdf').onclick=()=>{
+  if(!st.isAdmin)return;const{M,T,bal,allTx,amtOf}=exportData();
+  const n=v=>'<td class="n">'+(v<0?'−':'')+num(Math.abs(v))+'</td>',cls=v=>v>0?'g':v<0?'r':'';
+  const tbl=(head,rows)=>'<table><thead><tr>'+head.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.join('')||'<tr><td colspan="'+head.length+'">لا يوجد</td></tr>')+'</tbody></table>';
+  const mon=[...T.deps,...T.exps,...T.outs].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  $('printArea').innerHTML='<div dir="rtl"><h1>كشف '+esc(st.name)+' – '+esc(fmtM(M))+'</h1><p>تاريخ التصدير: '+esc(new Date().toLocaleString('ar-SA-u-nu-latn'))+'</p>'
+    +'<h2>الملخص</h2>'+tbl(['البند','المبلغ (ريال)'],[['القطة المستحقة لهذا الشهر',T.due],['قطة / إيداع هذا الشهر',T.depSum],['المصروفات هذا الشهر',T.expSum],['على الأعضاء',T.owe],['للأعضاء',T.owed]].map(([l,v])=>'<tr><td>'+l+'</td>'+n(v)+'</tr>'))
+    +'<h2>الأرصدة حتى نهاية الشهر</h2>'+tbl(['العضو','المدفوع','المستحق','الرصيد','بانتظار الاعتماد'],bal.map(({m,a})=>'<tr><td>'+esc(m.name)+'</td>'+n(a.paid)+n(a.due)+'<td class="n '+cls(a.bal)+'">'+(a.bal<0?'−':'')+num(Math.abs(a.bal))+'</td>'+n(a.pendSum)+'</tr>'))
+    +'<h2>حركات الشهر</h2>'+tbl(['التاريخ','العضو','النوع','الشرح','المبلغ'],mon.map(t=>'<tr><td>'+esc(t.date)+'</td><td>'+esc(t.mid?short(t.mid):'صندوق الاستراحة')+'</td><td>'+esc(TYPES[t.type])+'</td><td>'+esc(t.note||'')+'</td>'+n(amtOf(t))+'</tr>'))
+    +'<h2>كل الحركات حتى نهاية الشهر</h2>'+tbl(['التاريخ','العضو','النوع','الشرح','المبلغ','الحالة'],allTx.map(t=>'<tr><td>'+esc(t.date)+'</td><td>'+esc(t.name)+'</td><td>'+esc(TYPES[t.type])+'</td><td>'+esc(t.note||'')+(t.reason?' (سبب الرفض: '+esc(t.reason)+')':'')+'</td>'+n(amtOf(t))+'<td>'+stLabel(t)+'</td></tr>'))+'</div>';
+  const old=document.title;document.title=fileBase(M);
+  setTimeout(()=>{window.print();setTimeout(()=>{document.title=old},1000)},150);
+};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#dNote,#sNew,#vReason,#sName,#txAmt,#txNote').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 <script type="module" src="fb.js"></script>
+<div id="printArea"></div>
 </body>
 </html>
