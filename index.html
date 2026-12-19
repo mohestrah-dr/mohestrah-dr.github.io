@@ -695,6 +695,9 @@ function announceDecisions(days){
     const t=r.forced?dec?.at:(early&&r.votes.length?Math.max(...r.votes.map(v=>v.at||0)):r.end);
     S.ann[r.key]=Date.now();try{const o={};for(const k in S.ann)if(Date.now()-S.ann[k]<14*864e5||S.ann[k]===1)o[k]=S.ann[k];localStorage.setItem('estraha.ann',JSON.stringify(o))}catch{}
     if(!t||Date.now()-t>6*3600e3)continue;
+    /* shared marker: once any member's app has announced this decision, no other app sends it again */
+    const mk2=r.key+':'+r.s;if(!me||P||Object.values(U).some(d=>d&&d.ann&&d.ann[mk2]))continue;
+    {const a={};for(const[k,v] of Object.entries(U[me]?.ann||{}))if(Date.now()-v<14*864e5)a[k]=v;a[mk2]=Date.now();putUser(me,{ann:a}).catch(()=>{})}
     const w={ok:'تأكد',no:'رُفض',cancel:'أُلغي'}[r.s];
     pushNotify({id:'dec:'+r.key+':'+r.s,to:'all',self:true,tag:'bk:'+r.date,body:w+' حجز '+nameOf(r.mid)+' يوم '+fmtD(r.date)+(r.forced?' (قرار مشرف)':'')});
   }
