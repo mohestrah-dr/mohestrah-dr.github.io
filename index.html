@@ -155,7 +155,10 @@ b.dim{color:var(--mute);font-weight:500}
 #pv a{color:inherit;font-weight:700}
 .addrow{margin:4px 0 6px}
 .locked>*:not(#login):not(script):not(style){display:none!important}
-#login{position:fixed;inset:0;z-index:50;background:var(--sand);display:grid;place-items:center;padding:20px;overflow:auto}
+#login{position:fixed;inset:0;z-index:50;background:#e2d2b2 url(login-light.svg) center bottom/cover no-repeat;display:grid;align-items:start;justify-items:center;padding:max(9vh,40px) 20px 20px;overflow:auto}
+:root[data-theme=dark] #login{background-color:#141019;background-image:url(login-dark.svg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #login{background-color:#141019;background-image:url(login-dark.svg)}}
+#login .lgbox{background:light-dark(rgb(251 248 242/.88),rgb(22 19 15/.86));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .lgbox{width:100%;max-width:380px;background:var(--bg);border-radius:18px;padding:26px 22px;box-shadow:0 20px 50px rgb(43 38 34/.18)}
 .lgbox h1{font-size:36px;margin:0 0 10px;text-align:center}.lgbox label{display:block;margin-top:14px}.lgbox .pri{width:100%;margin-top:18px}
 #lgPin,#suPin,#suPin2,#npin{letter-spacing:.4em;text-align:center;font-size:22px}
