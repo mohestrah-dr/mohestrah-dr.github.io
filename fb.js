@@ -1,7 +1,7 @@
 /* Firebase layer: sign-in by name + 6-digit code, and the same small db/user/assets API the app uses */
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import{getFirestore,doc,collection,onSnapshot,setDoc,getDoc,arrayUnion,arrayRemove}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{getFirestore,doc,collection,onSnapshot,setDoc,getDoc,getDocs,addDoc,query,orderBy,limit,arrayUnion,arrayRemove}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{FIREBASE_CONFIG}from'./config.js';
 
 const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),fs=getFirestore(app);
@@ -11,7 +11,22 @@ const wrap=s=>({exists:s.exists(),data:()=>s.data()});
 const pinOk=p=>/^\d{6}$/.test(p);
 const err=e=>({'auth/invalid-credential':'الرقم السري غير صحيح.','auth/wrong-password':'الرقم السري غير صحيح.','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً ثم حاول مرة أخرى.','auth/network-request-failed':'لا يوجد اتصال بالإنترنت.','auth/requires-recent-login':'لأمانك، اخرج وادخل مرة أخرى ثم غيّر الرقم.','permission-denied':'ليس لديك صلاحية.'}[e?.code]||e?.message||'حدث خطأ.');
 
-let pub=null;
+let pub=null,justLogged=false;
+/* visits: each member's last sign-ins and app opens, readable by the owner only (seen/{uid}) */
+function device(){const u=navigator.userAgent,app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const d=/iPhone/.test(u)?'آيفون':/iPad/.test(u)?'آيباد':/Android/.test(u)?'أندرويد':/Macintosh/.test(u)?'ماك':/Windows/.test(u)?'ويندوز':'جهاز آخر';
+  return d+(app?' · من أيقونة التطبيق':' · من المتصفح')}
+async function logVisit(uid){
+  const login=justLogged;justLogged=false;const now=Date.now();
+  let lastOpen=0;try{lastOpen=Number(localStorage.getItem('estraha.seen.'+uid))||0}catch{}
+  if(!login&&now-lastOpen<30*60e3)return;
+  try{localStorage.setItem('estraha.seen.'+uid,String(now))}catch{}
+  /* write only: a member never reads these records back, not even his own */
+  const v={t:now,k:login?'login':'open',d:device()};
+  try{await setDoc(doc(fs,'seen/'+uid),{last:now,lastD:v.d,...(login?{lastLogin:now}:{})},{merge:true});await addDoc(collection(fs,'seen/'+uid+'/v'),v)}catch{}
+}
+window.__fbSeen=async()=>{const s=await getDocs(collection(fs,'seen'));const o={};s.forEach(d=>o[d.id]=d.data());return o};
+window.__fbSeenHist=async uid=>{const s=await getDocs(query(collection(fs,'seen/'+uid+'/v'),orderBy('t','desc'),limit(15)));return s.docs.map(d=>d.data())};
 onSnapshot(doc(fs,'pub/members'),s=>{pub=s.exists()?s.data():null;fillLogin()},()=>{});
 
 function fillLogin(){
@@ -29,8 +44,8 @@ $('lgForm').onsubmit=async e=>{
   $('lgErr').hidden=true;
   if(!mid)return showErr('اختر اسمك.');if(!pinOk(pin))return showErr('الرقم السري 6 أرقام.');
   $('lgBtn').disabled=true;
-  try{await signInWithEmailAndPassword(auth,pub.login[mid],pin);try{localStorage.setItem('estraha.who',mid)}catch{}}
-  catch(x){showErr(err(x))}
+  try{justLogged=true;await signInWithEmailAndPassword(auth,pub.login[mid],pin);try{localStorage.setItem('estraha.who',mid)}catch{}}
+  catch(x){justLogged=false;showErr(err(x))}
   $('lgBtn').disabled=false;
 };
 const showErr=t=>{$('lgErr').textContent=t;$('lgErr').hidden=false};
@@ -99,4 +114,5 @@ onAuthStateChanged(auth,async u=>{
   if(!u)return;
   try{const o=await getDoc(doc(fs,'admin/owner'));ownerUid=o.exists()?o.data().uid:null}catch{ownerUid=null}
   window.__fbResolve(n=>n==='db'?db:n==='user'?user:n==='assets'?assets:null);
+  logVisit(u.uid);
 });

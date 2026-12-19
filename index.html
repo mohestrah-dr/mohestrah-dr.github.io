@@ -335,6 +335,12 @@ b.dim{color:var(--mute);font-weight:500}
     <div class="row"><button class="pri" id="sPSend">إرسال</button><button id="sPTest">إشعار تجريبي</button></div>
     <p class="amt" id="sPRes"></p>
   </div>
+  <div class="card" id="sSeen" hidden>
+    <h4>آخر دخول للأعضاء</h4>
+    <p class="amt">لك وحدك كمالك. يُسجَّل الدخول بالرقم السري، وفتح التطبيق (مرة كل نصف ساعة على الأكثر). اضغط على الاسم لعرض آخر 15 مرة.</p>
+    <ul class="list" id="sSeenList"><li class="amt">جارٍ التحميل…</li></ul>
+    <div class="row"><button id="sSeenRe">تحديث</button></div>
+  </div>
   <div class="card" id="sLogins" hidden>
     <h4>أرقام الدخول</h4>
     <p class="amt">أنشئ لكل عضو رقماً سرياً وأرسله له بالخاص. «رقم جديد» يُلغي الرقم القديم فوراً، وينفع إذا نسي العضو رقمه.</p>
@@ -843,7 +849,7 @@ function renderS(){
   const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v??''};
   set('sName',st.name);set('sAmt',defaultAmt());set('sMon',monthOverride(S.month));set('sHours',st.hours);set('sTie',st.tie);
   $('sMonL').textContent='مبلغ خاص لشهر '+fmtM(S.month);set('sStart',st.start);
-  $('sAdmins').hidden=!owner;$('sLogins').hidden=!owner;$('sPush').hidden=!owner;
+  $('sAdmins').hidden=!owner;$('sLogins').hidden=!owner;$('sPush').hidden=!owner;$('sSeen').hidden=!owner;if(owner&&!S.seenAt)loadSeen();
   if(owner){const opts='<option value="all">جميع الأعضاء</option>'+st.members.filter(m=>st.uidOf(m.id)).map(m=>'<option value="'+esc(st.uidOf(m.id))+'">'+esc(m.name)+'</option>').join('');
     if($('sPTo').dataset.k!==opts){const v=$('sPTo').value;$('sPTo').innerHTML=opts;$('sPTo').dataset.k=opts;if(v)$('sPTo').value=v}}
   if(owner){const lg=window.__fbLogins?.()||{};
@@ -1198,6 +1204,28 @@ function buildXlsx(D){
     ['xl/worksheets/sheet1.xml',sheet]]);
 }
 $('xXls').onclick=()=>busy('xXls','ملف Excel',async()=>{const D=exportData();await shareOrDownload(buildXlsx(D),fileBase(D.M)+'.xlsx')});
+/* ---------- owner: members' last visits ---------- */
+const fullT=t=>new Date(t).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'الآن':m<60?'قبل '+m+' دقيقة':m<1440?'قبل '+Math.round(m/60)+' ساعة':m<2880?'أمس':'قبل '+Math.round(m/1440)+' يوم'};
+async function loadSeen(){
+  if(!owner)return;S.seenAt=Date.now();S.seenHist={};
+  try{S.seen=await window.__fbSeen?.()||{}}catch{S.seen=null}
+  drawSeen();
+}
+function drawSeen(){
+  const ul=$('sSeenList');if(!ul)return;
+  if(!S.seen){ul.innerHTML='<li class="amt">تعذّر تحميل البيانات. تأكد من تحديث قواعد قاعدة البيانات.</li>';return}
+  const rows=st.members.map(m=>{const uid=st.uidOf(m.id),d=uid&&S.seen[uid];return{m,uid,d,last:d?.last||0}}).sort((a,b)=>b.last-a.last);
+  ul.innerHTML=rows.map(({m,uid,d})=>{
+    const sub=!uid?'لم يربط اسمه بحساب بعد':!d?'لم يُسجَّل له دخول منذ تفعيل الميزة':'آخر نشاط: '+ago(d.last)+' · '+esc(d.lastD||'')+(d.lastLogin?'<br>آخر دخول بالرقم السري: '+esc(fullT(d.lastLogin)):'');
+    const open=S.seenOpen===m.id&&d,hist=S.seenHist?.[uid];
+    return '<li data-seen="'+esc(m.id)+'" style="flex-wrap:wrap;cursor:'+(d?'pointer':'default')+'"><span class="nm">'+esc(m.name)+'<small>'+sub+'</small></span>'
+      +(d?'<span class="st '+(Date.now()-d.last<864e5?'ok':'')+'">'+ago(d.last)+'</span>':'')
+      +(open&&!hist?'<p class="amt" style="width:100%">جارٍ التحميل…</p>':'')+(open&&hist?'<ul class="lines" style="width:100%;margin-top:8px">'+hist.map(h=>'<li><span class="nm">'+(h.k==='login'?'🔑 دخول بالرقم السري':'📱 فتح التطبيق')+'<small>'+esc(fullT(h.t))+' · '+esc(h.d||'')+'</small></span></li>').join('')+'</ul>':'')+'</li>'}).join('');
+}
+$('sSeenList').onclick=async e=>{const li=e.target.closest('[data-seen]');if(!li)return;const mid=li.dataset.seen;S.seenOpen=S.seenOpen===mid?null:mid;drawSeen();
+  const uid=st.uidOf(mid);if(S.seenOpen&&uid&&S.seen?.[uid]){S.seenHist=S.seenHist||{};try{S.seenHist[uid]=await window.__fbSeenHist?.(uid)||[]}catch{S.seenHist[uid]=[]}drawSeen()}};
+$('sSeenRe').onclick=()=>{$('sSeenList').innerHTML='<li class="amt">جارٍ التحميل…</li>';loadSeen()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
