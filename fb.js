@@ -116,3 +116,6 @@ onAuthStateChanged(auth,async u=>{
   window.__fbResolve(n=>n==='db'?db:n==='user'?user:n==='assets'?assets:null);
   logVisit(u.uid);
 });
+/* an app kept open in the background (home-screen icon) comes back without reloading: count that as an open too */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth.currentUser)logVisit(auth.currentUser.uid)});
+addEventListener('pageshow',e=>{if(e.persisted&&auth.currentUser)logVisit(auth.currentUser.uid)});
