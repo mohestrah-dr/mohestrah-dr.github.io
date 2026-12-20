@@ -149,6 +149,10 @@ ul.bl li{cursor:pointer;padding:12px 4px}ul.bl li.new .nm{font-weight:700}.mbox{
 .thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:var(--soft);display:block}
 #txPrev{width:140px;height:140px;margin-top:10px}
 input[type=file]{padding:10px;min-height:auto}
+/* iPhone: date and month fields keep their own width and stick out to the left; make them fill the row like the others */
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:right}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:right;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator{margin:0}
 .st.wait{background:light-dark(#fbefd6,#3a2c10);color:light-dark(#8a5a12,#f0c060);display:inline-block;margin-top:4px}.st.bad{background:light-dark(#f7e1dc,#3a1810);color:var(--red);display:inline-block;margin-top:4px}
 b.dim{color:var(--mute);font-weight:500}
 #apprList li{flex-wrap:wrap}.amtv{font-variant-numeric:tabular-nums}.rej{flex-basis:100%;margin-top:4px}
