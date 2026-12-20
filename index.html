@@ -416,7 +416,7 @@ const left=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/3600e3),m=Math.floor(ms%
 const APP=location.href.split('#')[0];
 
 const S={tab:'q',month:mk(new Date()),cal:mk(new Date()),sel:null};
-let db=null,user=null,me=null,owner=false,ready=false,realOwner=false,realMe=null,P='';
+let LOADED=new Set(),db=null,user=null,me=null,owner=false,ready=false,realOwner=false,realMe=null,P='';
 /* preview: #member = as a linked member, #new = as a new member (nothing is saved) */
 function applyPreview(){const h=location.hash.slice(1);P=h==='member'||h==='new'?h:'';owner=realOwner&&!P;me=P==='new'?'preview-new':realMe;$('pv').hidden=!P;$('pvT').textContent=P==='new'?'معاينة كعضو جديد لم يربط اسمه بعد. لا يُحفظ أي شيء.':'معاينة كعضو عادي. صلاحيات المالك والمشرف مخفية.'}
 addEventListener('hashchange',()=>{applyPreview();if(ready)render()});
@@ -490,7 +490,7 @@ function render(){
   $('tabS').hidden=!st.isAdmin;$('tabP').hidden=!st.myMid;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions(days);{const sig=JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
+  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions();{const sig=JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
 }
 function renderWho(){
   const w=$('who');
@@ -687,20 +687,35 @@ async function syncServer(){
   try{const tok=await window.__fbToken?.();if(tok)await fetch(API+'/sync',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:'{}'})}catch{}
   S.syncing=0;
 }
-function announceDecisions(days){
-  if(!S.ann){try{S.ann=JSON.parse(localStorage.getItem('estraha.ann')||'{}')}catch{S.ann={}}}
-  for(const d in days)for(const r of days[d]){
-    if(r.s==='pending'||d<today||S.ann[r.key])continue;
-    const dec=st.g('dec.'+r.key),early=r.y>=r.T||r.n>=r.T;
-    const t=r.forced?dec?.at:(early&&r.votes.length?Math.max(...r.votes.map(v=>v.at||0)):r.end);
-    S.ann[r.key]=Date.now();try{const o={};for(const k in S.ann)if(Date.now()-S.ann[k]<14*864e5||S.ann[k]===1)o[k]=S.ann[k];localStorage.setItem('estraha.ann',JSON.stringify(o))}catch{}
-    if(!t||Date.now()-t>6*3600e3)continue;
-    /* shared marker: once any member's app has announced this decision, no other app sends it again */
-    const mk2=r.key+':'+r.s;if(!me||P||Object.values(U).some(d=>d&&d.ann&&d.ann[mk2]))continue;
-    {const a={};for(const[k,v] of Object.entries(U[me]?.ann||{}))if(Date.now()-v<14*864e5)a[k]=v;a[mk2]=Date.now();putUser(me,{ann:a}).catch(()=>{})}
-    const w={ok:'تأكد',no:'رُفض',cancel:'أُلغي'}[r.s];
-    pushNotify({id:'dec:'+r.key+':'+r.s,to:'all',self:true,tag:'bk:'+r.date,body:w+' حجز '+nameOf(r.mid)+' يوم '+fmtD(r.date)+(r.forced?' (قرار مشرف)':'')});
-  }
+const ALLSRC=['admin/members','admin/config','admin/ledger','admin/links','admin/ops','admin/admins','u'];
+const allIn=()=>ALLSRC.every(k=>LOADED.has(k));
+function quiet(){const h=new Date(Date.now()+3*3600e3).getUTCHours();return h<10}
+/* Decisions by an admin or by the vote that reached the majority are announced by that action itself.
+   Here only decisions that came from the voting time running out are announced, and only when:
+   every data source has loaded, nothing changed for 20 seconds, the result is the same on a second look,
+   the decision is less than 6 hours old, and no app has announced anything for this booking before. */
+function announceDecisions(){
+  if(!ready||!me||P||!allIn())return;
+  clearTimeout(S.annT);
+  S.annT=setTimeout(()=>{
+    if(!allIn()||Date.now()-(S.dataAt||0)<20000)return announceDecisions();
+    if(!S.ann){try{S.ann=JSON.parse(localStorage.getItem('estraha.ann')||'{}')}catch{S.ann={}}}
+    const a=bookings(),b=bookings();
+    for(const d in a)for(const r of a[d]){
+      if(r.s==='pending'||r.forced||d<today||S.ann[r.key])continue;
+      if(r.y>=r.T||r.n>=r.T)continue;                       // early decision: announced by the deciding vote
+      const r2=(b[d]||[]).find(x=>x.key===r.key);if(!r2||r2.s!==r.s)continue;
+      if(Date.now()-r.end>6*3600e3||Date.now()<r.end)continue;
+      if(Object.values(U).some(u=>u&&u.ann&&Object.keys(u.ann).some(k=>k===r.key||k.startsWith(r.key+':'))))continue;
+      S.ann[r.key]=Date.now();try{const o={};for(const k in S.ann)if(Date.now()-S.ann[k]<14*864e5)o[k]=S.ann[k];localStorage.setItem('estraha.ann',JSON.stringify(o))}catch{}
+      {const x={};for(const[k,v] of Object.entries(U[me]?.ann||{}))if(Date.now()-v<14*864e5)x[k]=v;x[r.key]=Date.now();putUser(me,{ann:x}).catch(()=>{})}
+      announceOne(r,true);
+    }
+  },20000);
+}
+function announceOne(r,auto){
+  const w={ok:'تأكد',no:'رُفض',cancel:'أُلغي'}[r.s];if(!w)return;
+  pushNotify({id:'dec:'+r.key,s:r.s,auto:!!auto,to:'all',self:true,tag:'bk:'+r.date,body:w+' حجز '+nameOf(r.mid)+' يوم '+fmtD(r.date)+(r.forced?' (قرار مشرف)':'')});
 }
 /* fixtures for the chosen day */
 const FX={};
@@ -957,11 +972,11 @@ $('sMonPrev').onclick=()=>{S.month=addM(S.month,-1);render()};$('sMonNext').oncl
 $('sStartSave').onclick=()=>{const v=$('sStart').value;if(/^\d{4}-\d{2}$/.test(v))adminSet({'set.start':v}).then(()=>msg('تم الحفظ.'))};
 $('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b){S.sel=b.dataset.d;render()}};
 $('dBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.un){const uid=b.dataset.un;if(uid!==me)return;const{[S.sel]:_,...rest}=U[me]?.books||{};run(()=>putUser(me,{books:rest})).then(render)}
+  if(b.dataset.un){const uid=b.dataset.un;if(uid!==me)return;const act=bookings()[S.sel]?.active,mineAct=act&&act.mid===st.myMid&&S.sel>=today?act:null,d0=S.sel;if(mineAct&&mineAct.s==='ok'&&!confirm('إلغاء حجزك يوم '+fmtD(d0)+'؟ سيصل إشعار للأعضاء بأن اليوم صار متاحاً.'))return;const{[d0]:_,...rest}=U[me]?.books||{};run(()=>putUser(me,{books:rest})).then(()=>{render();if(mineAct&&!(U[me]?.books||{})[d0]){pushNotify({id:'un:'+mineAct.key,to:'all',tag:'bk:'+d0,body:mineAct.s==='ok'?'ألغى '+nameOf(st.myMid)+' حجزه يوم '+fmtD(d0)+'، واليوم صار متاحاً للحجز':'سحب '+nameOf(st.myMid)+' طلب حجزه يوم '+fmtD(d0)+'، فلا حاجة للتصويت عليه'});setTimeout(syncServer,800)}})}
   else if(b.dataset.remind){const key=b.dataset.remind,day=fmtD(S.sel);b.disabled=true;
     pushNotify({id:'man:'+key+':'+Math.floor(Date.now()/36e5),to:'all',tag:'remind:'+S.sel,body:'تذكير: '+nameOf(st.myMid)+' حاجز الاستراحة '+(S.sel===today?'اليوم':day)+'، فضلاً عدم الحضور إلا بدعوة خاصة وصلتك مسبقاً.. وشكراً لتفهمكم 🙏'})
       .then(r=>{b.textContent=r?.dup?'أُرسل التذكير قبل قليل':r?.ok?'✓ أُرسل التذكير ('+(r.sent||0)+')':'تعذّر الإرسال';setTimeout(()=>{b.disabled=false;render()},4000)})}
-  else if(b.dataset.dec!=null){const i=b.dataset.dec.indexOf('|'),v=b.dataset.dec.slice(0,i),key=b.dataset.dec.slice(i+1);adminSet({['dec.'+key]:v||null})}};
+  else if(b.dataset.dec!=null){const i=b.dataset.dec.indexOf('|'),v=b.dataset.dec.slice(0,i),key=b.dataset.dec.slice(i+1);const was=(bookings()[key.split('|')[0]]||[]).find(x=>x.key===key)?.s;adminSet({['dec.'+key]:v||null}).then(()=>{const[dd,mm]=key.split('|'),w=({ok:'تأكد',no:'رُفض',cancel:'أُلغي'})[v];if(w&&was!==v)pushNotify({id:'adm:'+key+':'+v,to:'all',self:true,tag:'bk:'+dd,body:w+' حجز '+nameOf(mm)+' يوم '+fmtD(dd)+' (قرار مشرف)'})})}};
 $('alertGo').onclick=()=>{S.sel=S.need;S.cal=S.need.slice(0,7);go('b')};
 $('upList').onclick=e=>{const li=e.target.closest('[data-go]');if(li){S.sel=li.dataset.go;S.cal=S.sel.slice(0,7);render()}};
 function vote(v){
@@ -969,7 +984,10 @@ function vote(v){
   if(!key||!me)return;
   if(v==='no'&&!reason){$('vErr').textContent='اكتب سبب الرفض.';$('vErr').hidden=false;return}
   $('vErr').hidden=true;
-  run(()=>putUser(me,{votes:{...(U[me]?.votes||{}),[key]:{v,reason,at:Date.now()}}})).then(()=>{$('vReason').value='';render()});
+  const before=(bookings()[key.split('|')[0]]||[]).find(x=>x.key===key)?.s;
+  run(()=>putUser(me,{votes:{...(U[me]?.votes||{}),[key]:{v,reason,at:Date.now()}}})).then(()=>{$('vReason').value='';render();
+    const r=(bookings()[key.split('|')[0]]||[]).find(x=>x.key===key);
+    if(r&&before==='pending'&&!r.forced&&(r.s==='ok'||r.s==='no')&&(r.y>=r.T||r.n>=r.T)&&allIn())announceOne(r,false)});
 }
 $('pTipGo').onclick=()=>openBell();$('pTipNo').onclick=()=>{try{localStorage.setItem('estraha.ptip','1')}catch{}$('pTip').hidden=true};
 $('vYes').onclick=()=>vote('yes');$('vNo').onclick=()=>vote('no');
@@ -1028,14 +1046,14 @@ async function connect(){
     applyPreview();
     let got=0;const first={};const done=k=>{if(first[k])return render();first[k]=1;if(++got>=2&&!ready){ready=true;clearTimeout(timer);msg('')}render()};
     const err=e=>msg('خطأ في التحميل: '+(e?.message||''));
-    const sub=(p,f)=>db.doc(p).onSnapshot(s=>{f(s.exists?{...s.data()}:{});render()},err);
-    db.doc('admin/members').onSnapshot(s=>{base.members=(s.exists&&s.data().list)||[];done('m')},err);
+    const sub=(p,f)=>db.doc(p).onSnapshot(s=>{f(s.exists?{...s.data()}:{});LOADED.add(p);S.dataAt=Date.now();render()},err);
+    db.doc('admin/members').onSnapshot(s=>{base.members=(s.exists&&s.data().list)||[];LOADED.add('admin/members');S.dataAt=Date.now();done('m')},err);
     sub('admin/config',d=>base.cfg=d);
     sub('admin/ledger',d=>base.ledger=d);
     sub('admin/links',d=>base.links={...(d.links||{})});
     sub('admin/ops',d=>base.ops={...(d.adm||{})});
     sub('admin/admins',d=>base.admins=[...(d.mids||[])]);
-    db.collection('u').onSnapshot(s=>{const n={};s.docs.forEach(d=>n[d.id]={...d.data()});U=n;if(owner||st?.isAdmin)loadNames();done('u')},err);
+    db.collection('u').onSnapshot(s=>{const n={};s.docs.forEach(d=>n[d.id]={...d.data()});U=n;LOADED.add('u');S.dataAt=Date.now();if(owner||st?.isAdmin)loadNames();done('u')},err);
   }catch(e){clearTimeout(timer);msg('حدث خطأ: '+(e?.message||''))}
 }
 /* ---------- owner: notifications to members ---------- */
