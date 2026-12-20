@@ -124,6 +124,7 @@ section#q{padding-bottom:0}
 .cal button.sel{outline:2px solid var(--ink);outline-offset:1px}
 .day{margin-top:14px;background:var(--card);border-radius:14px;padding:18px}
 .day h3{margin:0 0 6px;font-size:22px}
+.sgh{margin:26px 0 2px;font-size:19px}.sghp{margin:0 0 10px}#sOwnGrp{padding-bottom:6px;border-bottom:1px solid var(--line,rgba(127,127,127,.25));margin-bottom:4px}
 .day p{margin:6px 0}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .row input{flex:1 1 180px}
@@ -334,29 +335,9 @@ b.dim{color:var(--mute);font-weight:500}
 <section id="s" role="tabpanel" hidden><div class="wrap">
   <h2>الإعدادات</h2>
   <p class="amt" id="sWho"></p>
-  <div class="card">
-    <h4>عام</h4>
-    <label for="sName">اسم الاستراحة</label>
-    <div class="row"><input id="sName" maxlength="40"><button class="pri" id="sNameSave">حفظ</button></div>
-  </div>
-  <div class="card">
-    <h4>القطة</h4>
-    <label for="sAmt">المبلغ الشهري الافتراضي (ريال)</label>
-    <div class="row"><input id="sAmt" type="number" inputmode="numeric" min="0"><button class="pri" id="sAmtSave">حفظ</button><button id="sAmtDel">حذف المبلغ</button></div>
-    <label for="sStart">بداية احتساب القطة (الشهر الأول)</label>
-    <div class="row"><input id="sStart" type="month"><button class="pri" id="sStartSave">حفظ</button></div>
-    <div class="row"><button id="sMonPrev" aria-label="الشهر السابق">›</button><label for="sMon" id="sMonL" style="margin:0;flex:1;text-align:center">مبلغ خاص لهذا الشهر</label><button id="sMonNext" aria-label="الشهر التالي">‹</button></div>
-    <div class="row"><input id="sMon" type="number" inputmode="numeric" min="0" placeholder="اتركه فارغاً لاستخدام المبلغ الافتراضي"><button class="pri" id="sMonSave">حفظ</button><button id="sMonDel">إلغاء</button></div>
-    <p class="amt">المبلغ الخاص يُطبَّق على ذلك الشهر وحده. وحذف دفعات الأعضاء يتم من تبويب الحساب بالضغط على اسم العضو.</p>
-  </div>
-  <div class="card">
-    <h4>التصويت على الحجوزات</h4>
-    <label for="sHours">مهلة التصويت (بالساعات)</label>
-    <div class="row"><input id="sHours" type="number" inputmode="numeric" min="1" max="72"><button class="pri" id="sHoursSave">حفظ</button></div>
-    <label for="sTie">بعد انتهاء المهلة، عند التعادل أو عدم التصويت</label>
-    <div class="row"><select id="sTie"><option value="ok">يُعتمد الحجز</option><option value="no">يُرفض الحجز</option></select><button class="pri" id="sTieSave">حفظ</button></div>
-    <p class="amt">تأكيد حجز أو رفضه أو إلغاؤه مباشرة يتم من صفحة اليوم في تبويب الحجوزات.</p>
-  </div>
+  <div id="sOwnGrp" hidden>
+    <h3 class="sgh">🔒 خاص بالمالك</h3>
+    <p class="amt sghp">لا يراه غيرك.</p>
   <div class="card" id="sPushSw" hidden>
     <h4>تشغيل الإشعارات</h4>
     <p class="amt">لك وحدك كمالك. الإيقاف يمنع كل الإشعارات عن جميع الأعضاء (الحجوزات، الدفعات، تذكير الظهر، والرسائل) حتى تعيد تشغيلها. التنبيهات داخل التطبيق تبقى كما هي.</p>
@@ -389,14 +370,40 @@ b.dim{color:var(--mute);font-weight:500}
     <p class="amt">المشرف يستطيع كل ما في هذه الصفحة، وتأكيد الحجوزات وإلغاءها، وتعديل الدفعات، وإدارة الأعضاء. تعيين المشرفين لك وحدك. ويصبح المشرف فعّالاً بعد أن توافق أنت على ربط اسمه بحسابه.</p>
     <ul class="list" id="sAdmList"></ul>
   </div>
-  <div class="card" id="pvCard">
-    <h4>معاينة التطبيق كعضو</h4>
-    <p class="amt">شاهد التطبيق كما يراه الأعضاء، دون صلاحيات المالك أو المشرف.</p>
-    <div class="row"><a class="btn" href="#member">كعضو عادي</a><a class="btn" href="#new">كعضو جديد لم يربط اسمه</a></div>
+  </div>
+  <h3 class="sgh">⚙️ إعدادات المالك والمشرفين</h3>
+  <p class="amt sghp">يراها المالك والمشرفون.</p>
+  <div class="card">
+    <h4>عام</h4>
+    <label for="sName">اسم الاستراحة</label>
+    <div class="row"><input id="sName" maxlength="40"><button class="pri" id="sNameSave">حفظ</button></div>
+  </div>
+  <div class="card">
+    <h4>القطة</h4>
+    <label for="sAmt">المبلغ الشهري الافتراضي (ريال)</label>
+    <div class="row"><input id="sAmt" type="number" inputmode="numeric" min="0"><button class="pri" id="sAmtSave">حفظ</button><button id="sAmtDel">حذف المبلغ</button></div>
+    <label for="sStart">بداية احتساب القطة (الشهر الأول)</label>
+    <div class="row"><input id="sStart" type="month"><button class="pri" id="sStartSave">حفظ</button></div>
+    <div class="row"><button id="sMonPrev" aria-label="الشهر السابق">›</button><label for="sMon" id="sMonL" style="margin:0;flex:1;text-align:center">مبلغ خاص لهذا الشهر</label><button id="sMonNext" aria-label="الشهر التالي">‹</button></div>
+    <div class="row"><input id="sMon" type="number" inputmode="numeric" min="0" placeholder="اتركه فارغاً لاستخدام المبلغ الافتراضي"><button class="pri" id="sMonSave">حفظ</button><button id="sMonDel">إلغاء</button></div>
+    <p class="amt">المبلغ الخاص يُطبَّق على ذلك الشهر وحده. وحذف دفعات الأعضاء يتم من تبويب الحساب بالضغط على اسم العضو.</p>
+  </div>
+  <div class="card">
+    <h4>التصويت على الحجوزات</h4>
+    <label for="sHours">مهلة التصويت (بالساعات)</label>
+    <div class="row"><input id="sHours" type="number" inputmode="numeric" min="1" max="72"><button class="pri" id="sHoursSave">حفظ</button></div>
+    <label for="sTie">بعد انتهاء المهلة، عند التعادل أو عدم التصويت</label>
+    <div class="row"><select id="sTie"><option value="ok">يُعتمد الحجز</option><option value="no">يُرفض الحجز</option></select><button class="pri" id="sTieSave">حفظ</button></div>
+    <p class="amt">تأكيد حجز أو رفضه أو إلغاؤه مباشرة يتم من صفحة اليوم في تبويب الحجوزات.</p>
   </div>
   <div class="card">
     <h4>إضافة عضو</h4>
     <div class="row"><input id="sNew" placeholder="الاسم الكامل"><button class="pri" id="sAdd">إضافة</button></div>
+  </div>
+  <div class="card" id="pvCard">
+    <h4>معاينة التطبيق كعضو</h4>
+    <p class="amt">شاهد التطبيق كما يراه الأعضاء، دون صلاحيات المالك أو المشرف.</p>
+    <div class="row"><a class="btn" href="#member">كعضو عادي</a><a class="btn" href="#new">كعضو جديد لم يربط اسمه</a></div>
   </div>
 </div></section>
 
@@ -904,7 +911,7 @@ function renderS(){
   const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v??''};
   set('sName',st.name);set('sAmt',defaultAmt());set('sMon',monthOverride(S.month));set('sHours',st.hours);set('sTie',st.tie);
   $('sMonL').textContent='مبلغ خاص لشهر '+fmtM(S.month);set('sStart',st.start);
-  $('sAdmins').hidden=!owner;$('sLogins').hidden=!owner;$('sPush').hidden=!owner;$('sSeen').hidden=!owner;$('sPushSw').hidden=!owner;if(owner&&S.pushOff===undefined)loadPushSw();if(owner&&!S.seenAt)loadSeen();
+  $('sOwnGrp').hidden=!owner;$('sAdmins').hidden=!owner;$('sLogins').hidden=!owner;$('sPush').hidden=!owner;$('sSeen').hidden=!owner;$('sPushSw').hidden=!owner;if(owner&&S.pushOff===undefined)loadPushSw();if(owner&&!S.seenAt)loadSeen();
   if(owner){const opts='<option value="all">جميع الأعضاء</option>'+st.members.filter(m=>st.uidOf(m.id)).map(m=>'<option value="'+esc(st.uidOf(m.id))+'">'+esc(m.name)+'</option>').join('');
     if($('sPTo').dataset.k!==opts){const v=$('sPTo').value;$('sPTo').innerHTML=opts;$('sPTo').dataset.k=opts;if(v)$('sPTo').value=v}}
   if(owner){const lg=window.__fbLogins?.()||{};
