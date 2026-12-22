@@ -149,6 +149,19 @@ ul.bl li{cursor:pointer;padding:12px 4px}ul.bl li.new .nm{font-weight:700}.mbox{
 .thumb{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;background:var(--soft);display:block}
 #txPrev{width:140px;height:140px;margin-top:10px}
 input[type=file]{padding:10px;min-height:auto}
+/* weekly dinner */
+.dwc .dwh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline}.dwl{font-weight:800;font-size:18px}
+.dwp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.dwp div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.dwp small{display:block;color:var(--mute,#8a8073);font-size:13px}.dwp b{font-size:16px}
+.dwok{font-weight:700;color:#2f7a45;margin:6px 0}.dwf{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}.dwf label{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.dwr{margin:14px 0 6px}.dwavg{font-weight:800;color:#a9764b;font-size:18px}
+.dwrow{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.dwn{min-height:40px;padding:0;border-radius:10px;font-weight:700}.dwn.on{background:#a9764b;color:#fff;border-color:#a9764b}
+.dwph{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.dwph img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
+label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);cursor:pointer;font-size:15px}
+.dwt{width:100%;border-collapse:collapse;font-size:13px}.dwt th,.dwt td{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.dwt td:nth-child(3),.dwt td:nth-child(4){white-space:normal;line-height:1.3}.dwt{font-size:12.5px}.dwt tr.cur td{background:rgba(169,118,75,.13);font-weight:700}.dwnow{color:#a9764b;font-weight:800}
+.tbl{overflow-x:auto}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
+#mBody .dwrow{margin-bottom:6px}
+@media(max-width:520px){nav .wrap{gap:0}nav button{flex:1 0 auto;padding-inline:5px;font-size:12.5px}}
+
 /* iPhone: date and month fields keep their own width and stick out to the left; make them fill the row like the others */
 input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:right}
 input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:right;margin:0}
@@ -229,6 +242,7 @@ b.dim{color:var(--mute);font-weight:500}
   <button role="tab" data-t="q">الحساب <span class="badge" id="badge2" hidden></span></button>
   <button role="tab" data-t="p" id="tabP" hidden>حسابي</button>
   <button role="tab" data-t="b">الحجوزات <span class="badge" id="badge" hidden></span></button>
+  <button role="tab" data-t="d">الدورية</button>
   <button role="tab" data-t="m">الأعضاء</button>
   <button role="tab" data-t="s" id="tabS" hidden>الإعدادات</button>
   <button id="bell" class="bellb" type="button" aria-label="التنبيهات" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellN" hidden></span></button>
@@ -330,6 +344,11 @@ b.dim{color:var(--mute);font-weight:500}
   <ul class="list" id="upList"></ul>
 </div></section>
 
+<section id="d" role="tabpanel" hidden><div class="wrap">
+  <h2>الدورية الأسبوعية</h2>
+  <p class="amt">كل أسبوع يعزم واحد الشباب ويطبخ ومعه مساعد. يحدد المعزّب اليوم ووقت التقليط، ويوصل الإشعار للجميع.</p>
+  <div id="dRoot"></div>
+</div></section>
 <section id="m" role="tabpanel" hidden><div class="wrap">
   <h2>الأعضاء</h2>
   <p class="amt" id="mHint"></p>
@@ -493,15 +512,197 @@ function needMe(days){
 }
 
 /* ---------- render ---------- */
+/* ---------- weekly dinner rotation (same code in the app and the server) ---------- */
+const DW1 = '2026-10-18'; // Sunday of week 1 of the first round
+const DW_C1 = ['فادي', 'وليد', 'طارق', 'محمد القعيشيش', 'محمد الوداعة', 'خالد', 'عبدالرحمن السياري', 'عبدالرحمن الطريق', 'عبدالله', 'ابراهيم', 'بدر'];
+const dwNorm = s => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+const dwRng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const dwDay = k => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
+const dwKey = t => new Date(t).toISOString().slice(0, 10);
+function dwFirst(members) {
+  const find = n => { const x = dwNorm(n); const m = members.find(m => dwNorm(m.name) === x) || members.find(m => dwNorm(m.name).startsWith(x + ' ')); return m && m.id; };
+  const ch = DW_C1.map(find);
+  if (!ch.every(Boolean) || new Set(ch).size !== ch.length) return null;
+  return { chefs: ch, asst: ch.slice(1).concat(ch[0]) };
+}
+function dwGen(prevs, ids, c) {
+  const rnd = dwRng(1000 + c * 7919), prev = prevs[prevs.length - 1];
+  const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  const all = new Set(), last = new Set();
+  prevs.forEach(p => p.chefs.forEach((x, i) => all.add(x + '>' + p.asst[i])));
+  if (prev) prev.chefs.forEach((x, i) => last.add(x + '>' + prev.asst[i]));
+  for (let pass = 0; pass < 3; pass++) for (let t = 0; t < 6000; t++) {
+    const ch = sh(ids);
+    if (prev && pass < 2 && ch.some((x, i) => prev.chefs[i] === x)) continue;            // a different turn from last round
+    if (prev && ch[0] === prev.chefs[prev.chefs.length - 1]) continue;                    // nobody cooks two weeks running
+    const as = sh(ids);
+    if (as.some((x, i) => x === ch[i])) continue;
+    if (pass < 2) {                                                                       // nobody on duty two weeks running
+      let bad = prev && [ch[0], as[0]].some(x => x === prev.chefs[prev.chefs.length - 1] || x === prev.asst[prev.asst.length - 1]);
+      for (let i = 0; !bad && i < ch.length - 1; i++) bad = [ch[i], as[i]].some(x => x === ch[i + 1] || x === as[i + 1]);
+      if (bad) continue;
+    }
+    const used = pass === 0 ? all : pass === 1 ? last : null;                             // a different helper from earlier rounds
+    if (used && as.some((x, i) => used.has(ch[i] + '>' + x))) continue;
+    return { chefs: ch, asst: as };
+  }
+  return { chefs: ids.slice(), asst: ids.slice(1).concat(ids[0]) };
+}
+/* rounds up to and including the one that holds week w; stored rounds win, so a round never changes once saved */
+function dwRounds(members, stored, w) {
+  const ids = members.map(m => m.id), out = [];
+  let start = 0, c = 0;
+  while (c < 60) {
+    let r = stored(c);
+    if (!r) r = c === 0 ? dwFirst(members) : dwGen(out, ids, c);
+    if (!r || !r.chefs || !r.chefs.length) return out;
+    out.push({ ...r, start, c });
+    if (w < start + r.chefs.length) break;
+    start += r.chefs.length; c++;
+  }
+  return out;
+}
+function dwWeek(members, stored, k) {
+  const w = Math.floor((dwDay(k) - dwDay(DW1)) / (7 * 864e5));
+  if (w < 0) return null;
+  const rs = dwRounds(members, stored, w), r = rs[rs.length - 1];
+  if (!r || w >= r.start + r.chefs.length) return null;
+  const pos = w - r.start, ws = dwDay(DW1) + w * 7 * 864e5;
+  return { w, c: r.c, pos, n: r.chefs.length, round: r, week: dwKey(ws), end: dwKey(ws + 6 * 864e5), chef: r.chefs[pos], asst: r.asst[pos] };
+}
+
+/* ---------- the weekly dinner page ---------- */
+const dwStored=c=>{const v=st.g('dwc.'+c)?.v;return v&&Array.isArray(v.chefs)&&Array.isArray(v.asst)&&v.chefs.length===v.asst.length?v:null};
+const dwAt=k=>dwWeek(st.members,dwStored,k);
+const addDays=(k,n)=>dwKey(dwDay(k)+n*864e5);
+const fmtT=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);const d=new Date(2000,0,1,h,m);return d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit'})};
+/* the plan of a week: what the host (or an admin) confirmed, the newest wins */
+function dwPlan(x){
+  let best=null;const cu=st.uidOf(x.chef),c=cu&&U[cu]?.dw?.[x.week];
+  if(c&&c.date)best={...c,by:x.chef};
+  const a=st.g('dw.'+x.week);if(a&&a.v&&a.v.date&&(!best||a.at>(best.at||0)))best={...a.v,at:a.at,by:'admin'};
+  if(best&&a&&a.v===null&&a.at>(best.at||0))best=null;
+  return best&&best.date>=x.week&&best.date<=x.end?best:null;
+}
+function dwPhotos(x){const out=[];for(const[uid,u] of Object.entries(U))for(const p of Object.values(u?.dwp?.[x.week]||{}))if(p&&typeof p.id==='string')out.push({...p,uid});return out.sort((a,b)=>a.at-b.at)}
+function dwRatings(x){const v=[];for(const[uid,u] of Object.entries(U)){const r=u?.dwr?.[x.week];if(r&&r.v>=1&&r.v<=10)v.push({uid,v:r.v})}return v}
+const dwAvg=rs=>rs.length?(rs.reduce((s,r)=>s+r.v,0)/rs.length).toFixed(1).replace(/\.0$/,''):'';
+function dwInvite(x,p){return 'حياكم الله على الدورية يوم '+fmtD(p.date)+' 🍽️\nالمعزّب: '+nameOf(x.chef)+'\nالمساعد: '+nameOf(x.asst)+'\nوالتقليط بيكون الساعة '+fmtT(p.time)}
+function dwCard(x,label){
+  const p=dwPlan(x),mineChef=x.chef===st.myMid,mineAsst=x.asst===st.myMid,can=(mineChef||st.isAdmin)&&!P&&x.end>=today;
+  const rs=dwRatings(x),avg=dwAvg(rs),ph=dwPhotos(x);
+  let h='<div class="card dwc"><div class="dwh"><span class="dwl">'+label+'</span><span class="amt">'+fmtDay(x.week)+' – '+fmtDay(x.end)+' · الدورة '+(x.c+1)+'، الأسبوع '+(x.pos+1)+' من '+x.n+'</span></div>';
+  h+='<div class="dwp"><div><small>المعزّب</small><b>'+esc(nameOf(x.chef))+(mineChef?' (أنت)':'')+'</b></div><div><small>المساعد</small><b>'+esc(nameOf(x.asst))+(mineAsst?' (أنت)':'')+'</b></div></div>';
+  if(p)h+='<p class="dwok">✓ '+esc(fmtD(p.date))+' · التقليط '+esc(fmtT(p.time))+'</p>';
+  else h+='<p class="amt">لم يحدَّد اليوم ووقت التقليط بعد'+(mineChef?'، حدّدهما من هنا.':'.')+'</p>';
+  if(can&&(!p||p.date>=today)){
+    let opts='';for(let i=0;i<7;i++){const d=addDays(x.week,i);if(d<today)continue;opts+='<option value="'+d+'"'+((p?p.date===d:i===1)?' selected':'')+'>'+esc(fmtD(d))+'</option>'}
+    h+='<div class="dwf"><label>اليوم<select id="dwD'+x.week+'">'+opts+'</select></label><label>وقت التقليط<input type="time" id="dwT'+x.week+'" value="'+esc(p?.time||'21:00')+'"></label></div>'
+      +'<div class="row"><button class="pri" data-dwset="'+x.week+'">'+(p?'تعديل وإبلاغ الجميع':'تأكيد وإبلاغ الجميع')+'</button></div>';
+  }
+  if(p&&!P)h+='<div class="row"><button data-dwwa="'+x.week+'">إرسال الدعوة واتساب</button><button data-dwimg="'+x.week+'">صورة الدعوة</button></div>';
+  if(dwCanRate(x)||ph.length||rs.length)h+='<div class="dwr"><b>التقييم</b> '+(avg?'<span class="dwavg">'+avg+' / 10</span> <span class="amt">('+rs.length+')</span>':'<span class="amt">لا تقييم بعد</span>')+' <button data-dwrow="'+x.week+'">التقييم والصور</button></div>';
+  return h+'</div>';
+}
+const dwShort=mid=>{const n=nameOf(mid),p=n.split(' '),f=p[0];return st.members.filter(m=>m.name.split(' ')[0]===f).length>1&&p[1]?f+'\u00a0'+p[1].replace(/^ال/,'').charAt(0):f};
+const dmN=d=>+d.slice(8,10)+'/'+ +d.slice(5,7);
+const fmtDm=d=>new Date(d+'T12:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'short'});
+function renderD(){
+  const el=$('dRoot');if(!el)return;
+  if(!st.members.length){el.innerHTML='';return}
+  const cur=dwAt(today);
+  if(!cur){el.innerHTML='<div class="card"><p class="warn">تعذّر بناء جدول الدورية: تأكد أن أسماء الأعضاء الأحد عشر موجودة.</p></div>';return}
+  const nxt=dwAt(addDays(cur.week,7));
+  let h=dwCard(cur,'هذا الأسبوع')+(nxt?dwCard(nxt,'الأسبوع القادم'):'');
+  // the table of the current round (and the next one once this round is near its end)
+  const rounds=[cur.round];if(nxt&&nxt.c!==cur.c)rounds.push(nxt.round);
+  for(const r of rounds){
+    h+='<div class="card"><h4>جدول الدورة '+(r.c+1)+'</h4><div class="tbl"><table class="dwt"><thead><tr><th>#</th><th>الأسبوع</th><th>المعزّب</th><th>المساعد</th><th>الحالة</th><th>التقييم</th></tr></thead><tbody>';
+    r.chefs.forEach((c,i)=>{const wk=dwKey(dwDay(DW1)+(r.start+i)*7*864e5),x=dwAt(wk),p=x&&dwPlan(x),rs=x?dwRatings(x):[],avg=dwAvg(rs),open=wk<=today;
+      const stt=wk===cur.week?'<span class="dwnow">الحالي</span>':x.end<today?'✓':p?dmN(p.date):'—';
+      const mine=U[me]?.dwr?.[wk]?.v,rate=avg?'⭐ '+avg:(open&&x&&dwCanRate(x)&&!mine?'<span class="dwgo">قيّم</span>':'—');
+      h+='<tr'+(wk===cur.week?' class="cur"':'')+(open?' data-dwrow="'+wk+'" tabindex="0"':'')+'><td>'+(i+1)+'</td><td>'+dmN(wk)+'</td><td>'+esc(dwShort(c))+'</td><td>'+esc(dwShort(r.asst[i]))+'</td><td>'+stt+'</td><td>'+rate+'</td></tr>'});
+    h+='</tbody></table></div><p class="amt">اضغط على أي عزيمة في الجدول لتقييمها أو لإضافة صورها.</p>'+(r.c>0?'<p class="amt">رُتّبت هذه الدورة عشوائياً: كل عضو بدور ومساعد مختلفين عن الدورة السابقة.</p>':'')+'</div>';
+  }
+  el.innerHTML=h;fillProofs();
+  // an admin's app saves a new round the first time it is shown, so it never changes afterwards
+  if(st.isAdmin&&!P&&allIn())for(const r of rounds)if(r.c>0&&!dwStored(r.c)&&!S['dwsave'+r.c]){S['dwsave'+r.c]=1;adminSet({['dwc.'+r.c]:{chefs:r.chefs,asst:r.asst}}).catch(()=>{S['dwsave'+r.c]=0})}
+}
+async function dwSet(week){
+  const x=dwAt(week);if(!x)return;
+  const date=$('dwD'+week).value,time=$('dwT'+week).value;
+  if(!date||!time)return msg('اختر اليوم ووقت التقليط.');
+  const b=bookings()[date]?.active;
+  if(b&&b.s==='ok'&&!confirm('يوم '+fmtD(date)+' محجوز لـ '+nameOf(b.mid)+'. تبي تكمل؟'))return;
+  const v={date,time,at:Date.now()};
+  if(x.chef===st.myMid)await run(()=>putUser(me,{dw:{...(U[me]?.dw||{}),[week]:v}}));
+  else if(st.isAdmin)await adminSet({['dw.'+week]:{date,time}});
+  else return;
+  pushNotify({id:'dw:'+week+':'+date+':'+time,to:'all',self:true,tag:'dw:'+week,body:'حياكم الله على الدورية يوم '+fmtD(date)+' عند '+nameOf(x.chef)+'، والتقليط الساعة '+fmtT(time)+' 🍽️'});
+  msg('تم، ووصل الإشعار للأعضاء.');render();
+}
+/* rating opens on the dinner day, or from the start of the week if no day was set; hosts don't rate themselves */
+function dwCanRate(x){const p=dwPlan(x);return !!st.myMid&&!P&&x.chef!==st.myMid&&x.asst!==st.myMid&&(p?p.date<=today:x.week<=today)}
+const dwCanPhoto=x=>!P&&(x.chef===st.myMid||x.asst===st.myMid||st.isAdmin)&&x.week<=today;
+function dwOpen(week){
+  const x=dwAt(week);if(!x)return;S.dwOpen=week;
+  const p=dwPlan(x),rs=dwRatings(x),avg=dwAvg(rs),ph=dwPhotos(x),my=U[me]?.dwr?.[week]?.v;
+  let h='<h3>عزيمة الأسبوع '+(x.pos+1)+' · الدورة '+(x.c+1)+'</h3><p>المعزّب: <b>'+esc(nameOf(x.chef))+'</b> · المساعد: <b>'+esc(nameOf(x.asst))+'</b><br><span class="amt">'+(p?esc(fmtD(p.date))+' · التقليط '+esc(fmtT(p.time)):fmtDay(x.week)+' – '+fmtDay(x.end))+'</span></p>';
+  h+='<p><b>التقييم:</b> '+(avg?'<span class="dwavg">'+avg+' / 10</span> <span class="amt">من '+rs.length+' عضو</span>':'<span class="amt">لا تقييم بعد</span>')+'</p>';
+  if(dwCanRate(x)){let b='';for(let i=1;i<=10;i++)b+='<button class="dwn'+(my===i?' on':'')+'" data-dwrate="'+week+'|'+i+'">'+i+'</button>';h+='<p class="amt">'+(my?'تقييمك '+my+' من 10، وتقدر تغيّره:':'قيّم العزيمة من 1 إلى 10:')+'</p><div class="dwrow">'+b+'</div>'}
+  else if(st.myMid&&(x.chef===st.myMid||x.asst===st.myMid))h+='<p class="amt">التقييم للأعضاء، وأنت من أصحاب العزيمة.</p>';
+  else if(st.myMid)h+='<p class="amt">يبدأ التقييم من يوم العزيمة.</p>';
+  h+='<h4 style="margin-top:18px">صور العزيمة</h4>'+(ph.length?'<div class="dwph">'+ph.map(f=>'<a href="#" class="pf" data-pf="'+esc(f.id)+'"><img data-pf="'+esc(f.id)+'" alt="صورة العزيمة"></a>').join('')+'</div>':'<p class="amt">لا صور بعد.</p>');
+  if(dwCanPhoto(x))h+='<div class="row"><label class="btn">رفع صورة<input type="file" accept="image/*" data-dwph="'+week+'" hidden></label></div>';
+  modal(h);fillProofs();
+}
+function dwShareText(week){const x=dwAt(week),p=x&&dwPlan(x);return p?dwInvite(x,p):''}
+async function dwImage(week){
+  const x=dwAt(week),p=x&&dwPlan(x);if(!p)return;
+  const W=1080,H=1080,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  g.fillStyle='#e2d2b2';g.fillRect(0,0,W,H);g.fillStyle='#fbf8f2';g.beginPath();g.roundRect?g.roundRect(70,70,W-140,H-140,40):g.rect(70,70,W-140,H-140);g.fill();
+  g.direction='rtl';g.textAlign='center';g.fillStyle='#2a241e';
+  const F='"IBM Plex Sans Arabic","Noto Sans Arabic",Tahoma,sans-serif';
+  g.font='700 46px '+F;g.fillStyle='#8a6a43';g.fillText(st.name,W/2,190);
+  g.font='800 96px '+F;g.fillStyle='#2a241e';g.fillText('دورية الأسبوع',W/2,320);
+  g.font='600 44px '+F;g.fillText('حياكم الله يوم',W/2,430);
+  g.font='800 64px '+F;g.fillStyle='#a9764b';g.fillText(fmtD(p.date),W/2,520);
+  g.font='600 44px '+F;g.fillStyle='#2a241e';g.fillText('التقليط الساعة',W/2,630);
+  g.font='800 72px '+F;g.fillStyle='#a9764b';g.fillText(fmtT(p.time),W/2,720);
+  g.font='600 40px '+F;g.fillStyle='#4a4036';g.fillText('المعزّب: '+nameOf(x.chef),W/2,830);g.fillText('المساعد: '+nameOf(x.asst),W/2,895);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));const f=new File([blob],'دعوة الدورية.png',{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:dwInvite(x,p)});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='دعوة الدورية.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+async function dwPhoto(week,file){
+  const x=dwAt(week);if(!file||!x||!dwCanPhoto(x))return;msg('جارٍ رفع الصورة…');
+  try{const assets=await window.claude?.use?.('assets');if(!assets)throw new Error('رفع الصور غير متاح.');
+    const r=await assets.upload(await shrink(file));const id='p'+Date.now().toString(36);
+    await run(()=>putUser(me,{dwp:{...(U[me]?.dwp||{}),[week]:{...(U[me]?.dwp?.[week]||{}),[id]:{id:r.id,at:Date.now()}}}}));msg('أُضيفت الصورة.');render();if(!$('modal').hidden&&S.dwOpen===week)dwOpen(week)}
+  catch(e){msg(e.message||'تعذّر رفع الصورة.')}
+}
+function dwRate(week,v){
+  const x=dwAt(week);if(!x||!dwCanRate(x))return;
+  run(()=>putUser(me,{dwr:{...(U[me]?.dwr||{}),[week]:{v,at:Date.now()}}})).then(()=>{render();if(!$('modal').hidden&&S.dwOpen===week)dwOpen(week)});
+}
+document.addEventListener('click',e=>{
+  const s=e.target.closest('[data-dwset]');if(s){dwSet(s.dataset.dwset);return}
+  const w=e.target.closest('[data-dwwa]');if(w){const t=dwShareText(w.dataset.dwwa);if(t)window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');return}
+  const i=e.target.closest('[data-dwimg]');if(i){dwImage(i.dataset.dwimg);return}
+  const r=e.target.closest('[data-dwrate]');if(r){const[k,v]=r.dataset.dwrate.split('|');dwRate(k,Number(v));return}
+  const o=e.target.closest('[data-dwrow]');if(o){dwOpen(o.dataset.dwrow);return}
+});
+document.addEventListener('change',e=>{const f=e.target.closest('[data-dwph]');if(f){dwPhoto(f.dataset.dwph,f.files[0]);f.value=''}});
+
 function render(){
   compute();
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
   if(S.tab==='s'&&!st.isAdmin)S.tab='q';if(S.tab==='p'&&!st.myMid)S.tab='q';
-  for(const t of['q','p','b','m','s'])$(t).hidden=S.tab!==t;
+  for(const t of['q','p','b','d','m','s'])$(t).hidden=S.tab!==t;
   $('tabS').hidden=!st.isAdmin;$('tabP').hidden=!st.myMid;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderM();renderS();renderBell(days);fillProofs();announceDecisions();{const sig=JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
+  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderD();renderM();renderS();renderBell(days);fillProofs();announceDecisions();{const sig=(dwAt(today)?.week||'')+JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
 }
 function renderWho(){
   const w=$('who');
