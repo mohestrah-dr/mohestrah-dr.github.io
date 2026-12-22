@@ -152,7 +152,7 @@ input[type=file]{padding:10px;min-height:auto}
 /* weekly dinner */
 .dwc .dwh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline}.dwl{font-weight:800;font-size:18px}
 .dwp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.dwp div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.dwp small{display:block;color:var(--mute,#8a8073);font-size:13px}.dwp b{font-size:16px}
-.dwok{font-weight:700;color:#2f7a45;margin:6px 0}.dwf{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}.dwf label{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.dwok{font-weight:700;color:#2f7a45;margin:6px 0}.dwf{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}.dwf input,.dwf select{width:100%;min-width:0;max-width:100%;box-sizing:border-box}.dwf label{display:flex;flex-direction:column;gap:6px;font-size:14px}
 .dwr{margin:14px 0 6px}.dwavg{font-weight:800;color:#a9764b;font-size:18px}
 .dwrow{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}.dwn{min-height:40px;padding:0;border-radius:10px;font-weight:700}.dwn.on{background:#a9764b;color:#fff;border-color:#a9764b}
 .dwph{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.dwph img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
@@ -163,9 +163,9 @@ label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16p
 @media(max-width:520px){nav .wrap{gap:0}nav button{flex:1 0 auto;padding-inline:5px;font-size:12.5px}}
 
 /* iPhone: date and month fields keep their own width and stick out to the left; make them fill the row like the others */
-input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:right}
-input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:right;margin:0}
-input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator{margin:0}
+input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box;text-align:right}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:right;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=month]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{margin:0}
 .st.wait{background:light-dark(#fbefd6,#3a2c10);color:light-dark(#8a5a12,#f0c060);display:inline-block;margin-top:4px}.st.bad{background:light-dark(#f7e1dc,#3a1810);color:var(--red);display:inline-block;margin-top:4px}
 b.dim{color:var(--mute);font-weight:500}
 #apprList li{flex-wrap:wrap}.amtv{font-variant-numeric:tabular-nums}.rej{flex-basis:100%;margin-top:4px}
