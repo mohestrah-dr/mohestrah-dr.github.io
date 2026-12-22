@@ -158,7 +158,7 @@ input[type=file]{padding:10px;min-height:auto}
 .dwph{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.dwph img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
 label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);cursor:pointer;font-size:15px}
 .dwt{width:100%;border-collapse:collapse;font-size:13px}.dwt th,.dwt td{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.dwt td:nth-child(3),.dwt td:nth-child(4){white-space:normal;line-height:1.3}.dwt{font-size:12.5px}.dwt tr.cur td{background:rgba(169,118,75,.13);font-weight:700}.dwnow{color:#a9764b;font-weight:800}
-.tbl{overflow-x:auto}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
+.tbl{overflow-x:auto}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
 #mBody .dwrow{margin-bottom:6px}
 @media(max-width:520px){nav .wrap{gap:0}nav button{flex:1 0 auto;padding-inline:5px;font-size:12.5px}}
 
@@ -310,6 +310,9 @@ b.dim{color:var(--mute);font-weight:500}
   <ul class="lines" id="pMonths"></ul>
   <h3 class="sec"><span id="pBookH">حجوزاتك</span></h3>
   <ul class="lines" id="pBook"></ul>
+  <h3 class="sec"><span>دوريتي</span></h3>
+  <p class="amt" id="pDwSum"></p>
+  <ul class="lines" id="pDw"></ul>
   <h3 class="sec"><span>حركاتك</span></h3>
   <ul class="lines tx" id="pTx"></ul>
   <h3 class="sec"><span>معلومات أخرى</span></h3>
@@ -346,7 +349,6 @@ b.dim{color:var(--mute);font-weight:500}
 
 <section id="d" role="tabpanel" hidden><div class="wrap">
   <h2>الدورية الأسبوعية</h2>
-  <p class="amt">كل أسبوع يعزم واحد الشباب ويطبخ ومعه مساعد. يحدد المعزّب اليوم ووقت التقليط، ويوصل الإشعار للجميع.</p>
   <div id="dRoot"></div>
 </div></section>
 <section id="m" role="tabpanel" hidden><div class="wrap">
@@ -514,13 +516,23 @@ function needMe(days){
 /* ---------- render ---------- */
 /* ---------- weekly dinner rotation (same code in the app and the server) ---------- */
 const DW1 = '2026-10-18'; // Sunday of week 1 of the first round
+// the members behind the names in the first round's table (member ids as saved in the app)
+const DW_C1_IDS = ['m5', 'm2', 'm11', 'm1', 'm10', 'm8', 'm9', 'm6', 'm4', 'm7', 'm3'];
 const DW_C1 = ['فادي', 'وليد', 'طارق', 'محمد القعيشيش', 'محمد الوداعة', 'خالد', 'عبدالرحمن السياري', 'عبدالرحمن الطريق', 'عبدالله', 'ابراهيم', 'بدر'];
-const dwNorm = s => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+const dwNorm = s => String(s || '').trim().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/عبد\s+/g, 'عبد').replace(/\s+/g, ' ');
 const dwRng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const dwDay = k => Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10));
 const dwKey = t => new Date(t).toISOString().slice(0, 10);
+function dwMatch(members, n) {
+  const x = dwNorm(n), nx = x.replace(/ /g, ''), first = x.split(' ')[0], last = x.split(' ')[1];
+  let m = members.find(m => dwNorm(m.name).replace(/ /g, '') === nx);
+  if (!m && last) { const c = members.filter(m => { const p = dwNorm(m.name).split(' '); return p[0] === first && p.slice(1).join('').replace(/^ال/, '').startsWith(last.replace(/^ال/, '').slice(0, 3)); }); if (c.length === 1) m = c[0]; }
+  if (!m && !last) { const c = members.filter(m => dwNorm(m.name).split(' ')[0] === first); if (c.length === 1) m = c[0]; }
+  return m && m.id;
+}
 function dwFirst(members) {
-  const find = n => { const x = dwNorm(n); const m = members.find(m => dwNorm(m.name) === x) || members.find(m => dwNorm(m.name).startsWith(x + ' ')); return m && m.id; };
+  if (DW_C1_IDS.every(id => members.some(m => m.id === id))) return { chefs: DW_C1_IDS.slice(), asst: DW_C1_IDS.slice(1).concat(DW_C1_IDS[0]) };
+  const find = n => dwMatch(members, n);
   const ch = DW_C1.map(find);
   if (!ch.every(Boolean) || new Set(ch).size !== ch.length) return null;
   return { chefs: ch, asst: ch.slice(1).concat(ch[0]) };
@@ -611,11 +623,11 @@ function renderD(){
   const el=$('dRoot');if(!el)return;
   if(!st.members.length){el.innerHTML='';return}
   const cur=dwAt(today);
-  if(!cur){el.innerHTML='<div class="card"><p class="warn">تعذّر بناء جدول الدورية: تأكد أن أسماء الأعضاء الأحد عشر موجودة.</p></div>';return}
-  const nxt=dwAt(addDays(cur.week,7));
-  let h=dwCard(cur,'هذا الأسبوع')+(nxt?dwCard(nxt,'الأسبوع القادم'):'');
+  if(!cur){el.innerHTML='<div class="card"><p class="warn">تعذّر بناء جدول الدورية.</p></div>';return}
+  const nx0=dwAt(addDays(cur.week,7)),nxt=nx0&&nx0.c===cur.c?nx0:null; // the next round stays hidden until this one ends
+  let h=dwCard(cur,'هذا الأسبوع')+(nxt?dwCard(nxt,'الأسبوع القادم'):'<div class="card"><p class="amt">هذا آخر أسبوع في الدورة '+(cur.c+1)+'. جدول الدورة القادمة يُعلن بعد انتهائها.</p></div>');
   // the table of the current round (and the next one once this round is near its end)
-  const rounds=[cur.round];if(nxt&&nxt.c!==cur.c)rounds.push(nxt.round);
+  const rounds=[cur.round];
   for(const r of rounds){
     h+='<div class="card"><h4>جدول الدورة '+(r.c+1)+'</h4><div class="tbl"><table class="dwt"><thead><tr><th>#</th><th>الأسبوع</th><th>المعزّب</th><th>المساعد</th><th>الحالة</th><th>التقييم</th></tr></thead><tbody>';
     r.chefs.forEach((c,i)=>{const wk=dwKey(dwDay(DW1)+(r.start+i)*7*864e5),x=dwAt(wk),p=x&&dwPlan(x),rs=x?dwRatings(x):[],avg=dwAvg(rs),open=wk<=today;
@@ -1524,8 +1536,19 @@ function profileData(){
     recentBooks:mine.slice(0,5),others:others.length,voted,yr};
 }
 const bS=r=>r.s==='ok'?['معتمد','ok']:r.s==='pending'?['بانتظار التصويت','wait']:r.s==='cancel'?['ملغى','bad']:['مرفوض','bad'];
+function renderPDw(){
+  const mid=st.myMid,cur=dwAt(today);if(!cur){$('pDw').innerHTML='';$('pDwSum').textContent='';return}
+  const r0=cur.round,end=r0.start+r0.chefs.length,rows=[],avgs=[]; // only rounds that have started
+  for(let w=0;w<end;w++){const x=dwAt(dwKey(dwDay(DW1)+w*7*864e5));if(!x||(x.chef!==mid&&x.asst!==mid))continue;
+    const host=x.chef===mid,p=dwPlan(x),rs=dwRatings(x),avg=dwAvg(rs),past=x.end<today,now=x.week===cur.week;
+    if(host&&avg)avgs.push(+avg);
+    rows.push('<li><div><b>'+(host?'معزّب':'مساعد')+(host?' ومعك '+esc(nameOf(x.asst)):' مع '+esc(nameOf(x.chef)))+'</b><span class="amt">الدورة '+(x.c+1)+'، الأسبوع '+(x.pos+1)+' · '+(p?esc(fmtD(p.date))+' · التقليط '+esc(fmtT(p.time)):fmtDay(x.week)+' – '+fmtDay(x.end))+'</span></div><span>'+(now?'<span class="dwnow">هذا الأسبوع</span>':past?(avg?'⭐ '+avg+' <small class="amt">('+rs.length+')</small>':'✓'):'قادم')+'</span></li>')}
+  $('pDw').innerHTML=rows.join('')||'<li><span class="amt">لا أدوار لك بعد.</span></li>';
+  $('pDwSum').textContent=avgs.length?'متوسط تقييم عزايمك: '+(avgs.reduce((a,b)=>a+b,0)/avgs.length).toFixed(1).replace(/\.0$/,'')+' من 10، في '+avgs.length+(avgs.length===1?' عزيمة':' عزايم')+'.':'';
+}
 function renderP(){
   if(S.tab!=='p'||!st.myMid)return;
+  renderPDw();
   const D=profileData(),a=D.a,cls=a.bal>0?'pos':a.bal<0?'neg':'';
   const status=a.bal>=0?(a.bal>0?'رصيدك دائن، لك عند الاستراحة '+num(a.bal)+' ريال':'حسابك مسدّد بالكامل'):'عليك '+num(-a.bal)+' ريال'+(D.late?' · '+D.late+(D.late===1?' شهر غير مكتمل':' أشهر غير مكتملة'):'');
   $('pHead').innerHTML='<div class="phd"><div><h2>'+esc(D.name)+'</h2><p class="amt">'+esc(D.role)+(D.since?' · في التطبيق منذ '+esc(fmtDay(new Date(D.since).toISOString().slice(0,10))):'')+'</p></div>'
