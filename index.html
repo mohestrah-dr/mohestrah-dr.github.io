@@ -158,7 +158,7 @@ input[type=file]{padding:10px;min-height:auto}
 .dwph{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.dwph img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
 label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);cursor:pointer;font-size:15px}
 .dwt{width:100%;border-collapse:collapse;font-size:13px}.dwt th,.dwt td{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.dwt td:nth-child(3),.dwt td:nth-child(4){white-space:normal;line-height:1.3}.dwt{font-size:12.5px}.dwt tr.cur td{background:rgba(169,118,75,.13);font-weight:700}.dwnow{color:#a9764b;font-weight:800}
-.tbl{overflow-x:auto}.dwdays{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.dwdays label{display:flex;align-items:center;gap:6px;font-size:15px}.dwdays input{width:auto;min-height:auto}.pdw>div>span{display:block;margin-top:3px}.pdw>div>b{display:block}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
+.tbl{overflow-x:auto}.dwdays{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.dwdays label{display:flex;align-items:center;gap:6px;font-size:15px}.dwdays input{width:auto;min-height:auto}.dwc .dwh{display:block}.dwc .dwh .dwl{display:block;margin-bottom:4px}.dwsub{display:block;line-height:1.6}.pdw>div>span{display:block;margin-top:3px}.pdw>div>b{display:block}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
 #mBody .dwrow{margin-bottom:6px}
 @media(max-width:520px){nav .wrap{gap:0}nav button{flex:1 0 auto;padding-inline:5px;font-size:12.5px}}
 
@@ -349,6 +349,7 @@ b.dim{color:var(--mute);font-weight:500}
 
 <section id="d" role="tabpanel" hidden><div class="wrap">
   <h2>الدورية الأسبوعية</h2>
+  <p class="amt" id="dDesc"></p>
   <div id="dRoot"></div>
 </div></section>
 <section id="m" role="tabpanel" hidden><div class="wrap">
@@ -616,7 +617,7 @@ function dwInvite(x,p){return 'حياكم الله على الدورية يوم 
 function dwCard(x){
   const p=dwPlan(x),mineChef=x.chef===st.myMid,mineAsst=x.asst===st.myMid,can=(mineChef||st.isAdmin)&&!P;
   const req=dwReqs().find(r=>r.wk===x.week&&r.s==='pending'),nx=dwAt(addDays(x.week,7)),canSwap=nx&&nx.c===x.c;
-  let h='<div class="card dwc"><div class="dwh"><span class="dwl">الدورية القادمة</span><span class="amt">الدورة '+(x.c+1)+'، الأسبوع '+(x.pos+1)+' من '+x.n+' · '+fmtDay(x.week)+' – '+fmtDay(x.end)+'</span></div>';
+  let h='<div class="card dwc"><div class="dwh"><span class="dwl">الدورية القادمة</span><span class="amt dwsub">الدورة '+(x.c+1)+'، الأسبوع '+(x.pos+1)+' من '+x.n+'</span><span class="amt dwsub">من '+fmtDay(x.week)+' إلى '+fmtDay(x.end)+'</span></div>';
   h+='<div class="dwp"><div><small>المعزّب</small><b>'+esc(nameOf(x.chef))+(mineChef?' (أنت)':'')+'</b></div><div><small>المساعد</small><b>'+esc(nameOf(x.asst))+(mineAsst?' (أنت)':'')+'</b></div></div>';
   if(p)h+='<p class="dwok">✓ '+esc(fmtD(p.date))+' · التقليط '+esc(fmtT(p.time))+'</p>';
   else h+='<p class="amt">لم يحدَّد اليوم ووقت التقليط بعد'+(mineChef?'، حدّدهما من هنا.':'.')+'</p>';
@@ -640,6 +641,8 @@ const dmN=d=>+d.slice(8,10)+'/'+ +d.slice(5,7);
 const fmtDm=d=>new Date(d+'T12:00').toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{day:'numeric',month:'short'});
 function renderD(){
   const el=$('dRoot');if(!el)return;
+  {const N=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],ds=dwDays().map(i=>N[i]),dl=ds.length>1?ds.slice(0,-1).join('، ')+' أو '+ds[ds.length-1]:ds[0];
+   $('dDesc').textContent='تتم الدورية كل أسبوع، ويحدد المعزّب يومها ('+dl+'). ومع كل دورة جديدة يتغيّر الترتيب عشوائياً، فيختلف المعزّب والمساعد.'}
   if(!st.members.length){el.innerHTML='';return}
   const cur=dwAt(today);
   if(!cur){el.innerHTML='<div class="card"><p class="warn">تعذّر بناء جدول الدورية.</p></div>';return}
