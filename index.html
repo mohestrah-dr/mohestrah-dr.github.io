@@ -158,7 +158,7 @@ input[type=file]{padding:10px;min-height:auto}
 .dwph{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.dwph img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
 label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);cursor:pointer;font-size:15px}
 .dwt{width:100%;border-collapse:collapse;font-size:13px}.dwt th,.dwt td{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.dwt td:nth-child(3),.dwt td:nth-child(4){white-space:normal;line-height:1.3}.dwt{font-size:12.5px}.dwt tr.cur td{background:rgba(169,118,75,.13);font-weight:700}.dwnow{color:#a9764b;font-weight:800}
-.tbl{overflow-x:auto}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
+.tbl{overflow-x:auto}.dwdays{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.dwdays label{display:flex;align-items:center;gap:6px;font-size:15px}.dwdays input{width:auto;min-height:auto}.pdw>div>span{display:block;margin-top:3px}.pdw>div>b{display:block}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
 #mBody .dwrow{margin-bottom:6px}
 @media(max-width:520px){nav .wrap{gap:0}nav button{flex:1 0 auto;padding-inline:5px;font-size:12.5px}}
 
@@ -421,6 +421,12 @@ b.dim{color:var(--mute);font-weight:500}
     <div class="row"><select id="sTie"><option value="ok">يُعتمد الحجز</option><option value="no">يُرفض الحجز</option></select><button class="pri" id="sTieSave">حفظ</button></div>
     <p class="amt">تأكيد حجز أو رفضه أو إلغاؤه مباشرة يتم من صفحة اليوم في تبويب الحجوزات.</p>
   </div>
+  <div class="card" id="sDw">
+    <h4>أيام الدورية</h4>
+    <p class="amt">الأيام التي يقدر المعزّب يختار منها يوم الدورية.</p>
+    <div class="dwdays" id="sDwDays"></div>
+    <div class="row"><button class="pri" id="sDwSave">حفظ</button></div>
+  </div>
   <div class="card">
     <h4>إضافة عضو</h4>
     <div class="row"><input id="sNew" placeholder="الاسم الكامل"><button class="pri" id="sAdd">إضافة</button></div>
@@ -596,24 +602,37 @@ function dwPlan(x){
   if(best&&a&&a.v===null&&a.at>(best.at||0))best=null;
   return best&&best.date>=x.week&&best.date<=x.end?best:null;
 }
+const dwDays=()=>{const v=st.g('set.dwdays')?.v;return Array.isArray(v)&&v.length&&v.every(n=>n>=0&&n<=6)?v:[1,2]};
+const dwAllowed=x=>{const ds=dwDays(),out=[];for(let i=0;i<7;i++){const d=addDays(x.week,i);if(ds.includes(new Date(d+'T12:00').getDay()))out.push(d)}return out};
+/* a week's dinner is over once its day has passed, or, with no day set, once all the allowed days of that week have passed */
+const dwSkipped=x=>Array.isArray(x.round.skip)&&x.round.skip.includes(x.pos);
+function dwDone(x){if(dwSkipped(x))return true;const p=dwPlan(x);return p?p.date<today:dwAllowed(x).every(d=>d<today)}
+function dwDish(x){let b=null;for(const u of Object.values(U)){const d=u?.dwd?.[x.week];if(d&&d.v&&(!b||d.at>b.at))b=d}return b?b.v:''}
+function dwReqs(){const out=[];for(const[uid,u] of Object.entries(U))for(const[wk,r] of Object.entries(u?.dwpost||{})){if(!r||wk<addDays(today,-6))continue;const h=st.g('dwpost.'+wk)?.v;const x=dwAt(wk);if(!x||st.uidOf(x.chef)!==uid)continue;out.push({uid,wk,x,at:r.at,s:h&&h.s&&h.at>=r.at?h.s:'pending'})}return out}
 function dwPhotos(x){const out=[];for(const[uid,u] of Object.entries(U))for(const p of Object.values(u?.dwp?.[x.week]||{}))if(p&&typeof p.id==='string')out.push({...p,uid});return out.sort((a,b)=>a.at-b.at)}
 function dwRatings(x){const v=[];for(const[uid,u] of Object.entries(U)){const r=u?.dwr?.[x.week];if(r&&r.v>=1&&r.v<=10)v.push({uid,v:r.v})}return v}
 const dwAvg=rs=>rs.length?(rs.reduce((s,r)=>s+r.v,0)/rs.length).toFixed(1).replace(/\.0$/,''):'';
 function dwInvite(x,p){return 'حياكم الله على الدورية يوم '+fmtD(p.date)+' 🍽️\nالمعزّب: '+nameOf(x.chef)+'\nالمساعد: '+nameOf(x.asst)+'\nوالتقليط بيكون الساعة '+fmtT(p.time)}
-function dwCard(x,label){
-  const p=dwPlan(x),mineChef=x.chef===st.myMid,mineAsst=x.asst===st.myMid,can=(mineChef||st.isAdmin)&&!P&&x.end>=today;
-  const rs=dwRatings(x),avg=dwAvg(rs),ph=dwPhotos(x);
-  let h='<div class="card dwc"><div class="dwh"><span class="dwl">'+label+'</span><span class="amt">'+fmtDay(x.week)+' – '+fmtDay(x.end)+' · الدورة '+(x.c+1)+'، الأسبوع '+(x.pos+1)+' من '+x.n+'</span></div>';
+function dwCard(x){
+  const p=dwPlan(x),mineChef=x.chef===st.myMid,mineAsst=x.asst===st.myMid,can=(mineChef||st.isAdmin)&&!P;
+  const req=dwReqs().find(r=>r.wk===x.week&&r.s==='pending'),nx=dwAt(addDays(x.week,7)),canSwap=nx&&nx.c===x.c;
+  let h='<div class="card dwc"><div class="dwh"><span class="dwl">الدورية القادمة</span><span class="amt">الدورة '+(x.c+1)+'، الأسبوع '+(x.pos+1)+' من '+x.n+' · '+fmtDay(x.week)+' – '+fmtDay(x.end)+'</span></div>';
   h+='<div class="dwp"><div><small>المعزّب</small><b>'+esc(nameOf(x.chef))+(mineChef?' (أنت)':'')+'</b></div><div><small>المساعد</small><b>'+esc(nameOf(x.asst))+(mineAsst?' (أنت)':'')+'</b></div></div>';
   if(p)h+='<p class="dwok">✓ '+esc(fmtD(p.date))+' · التقليط '+esc(fmtT(p.time))+'</p>';
   else h+='<p class="amt">لم يحدَّد اليوم ووقت التقليط بعد'+(mineChef?'، حدّدهما من هنا.':'.')+'</p>';
-  if(can&&(!p||p.date>=today)){
-    let opts='';for(let i=0;i<7;i++){const d=addDays(x.week,i);if(d<today)continue;opts+='<option value="'+d+'"'+((p?p.date===d:i===1)?' selected':'')+'>'+esc(fmtD(d))+'</option>'}
-    h+='<div class="dwf"><label>اليوم<select id="dwD'+x.week+'">'+opts+'</select></label><label>وقت التقليط<input type="time" id="dwT'+x.week+'" value="'+esc(p?.time||'21:00')+'"></label></div>'
-      +'<div class="row"><button class="pri" data-dwset="'+x.week+'">'+(p?'تعديل وإبلاغ الجميع':'تأكيد وإبلاغ الجميع')+'</button></div>';
+  if(req)h+='<p class="warn">طلب '+esc(nameOf(x.chef))+' تأجيل دوريته، وبانتظار موافقة المشرف.</p>';
+  if(can&&!req){
+    const days=dwAllowed(x).filter(d=>d>=today||(st.isAdmin&&!mineChef));
+    if(days.length){
+      const opts=days.map(d=>'<option value="'+d+'"'+(p?.date===d?' selected':'')+'>'+esc(fmtD(d))+(d<today?' (تمت)':'')+'</option>').join('');
+      h+='<div class="dwf"><label>اليوم<select id="dwD'+x.week+'">'+opts+'</select></label><label>وقت التقليط<input type="time" id="dwT'+x.week+'" value="'+esc(p?.time||'21:00')+'"></label></div>'
+        +'<div class="row"><button class="pri" data-dwset="'+x.week+'">'+(p?'تعديل وإبلاغ الجميع':'تأكيد وإبلاغ الجميع')+'</button>'
+        +(mineChef?'<button data-dwpost="'+x.week+'">طلب تأجيل</button>':'')
+        +(st.isAdmin&&canSwap?'<button data-dwskip="'+x.week+'">تجاوز الدور للذي يليه</button>':'')+'</div>'
+        +(st.isAdmin&&!mineChef?'<p class="amt">إذا اخترت يوماً مضى تُسجَّل العزيمة بدون إشعار.</p>':'');
+    }
   }
-  if(p&&!P)h+='<div class="row"><button data-dwwa="'+x.week+'">إرسال الدعوة واتساب</button><button data-dwimg="'+x.week+'">صورة الدعوة</button></div>';
-  if(dwCanRate(x)||ph.length||rs.length)h+='<div class="dwr"><b>التقييم</b> '+(avg?'<span class="dwavg">'+avg+' / 10</span> <span class="amt">('+rs.length+')</span>':'<span class="amt">لا تقييم بعد</span>')+' <button data-dwrow="'+x.week+'">التقييم والصور</button></div>';
+  if(p&&p.date>=today&&!P)h+='<div class="row"><button data-dwwa="'+x.week+'">إرسال الدعوة واتساب</button><button data-dwimg="'+x.week+'">صورة الدعوة</button></div>';
   return h+'</div>';
 }
 const dwShort=mid=>{const n=nameOf(mid),p=n.split(' '),f=p[0];return st.members.filter(m=>m.name.split(' ')[0]===f).length>1&&p[1]?f+'\u00a0'+p[1].replace(/^ال/,'').charAt(0):f};
@@ -625,15 +644,18 @@ function renderD(){
   const cur=dwAt(today);
   if(!cur){el.innerHTML='<div class="card"><p class="warn">تعذّر بناء جدول الدورية.</p></div>';return}
   const nx0=dwAt(addDays(cur.week,7)),nxt=nx0&&nx0.c===cur.c?nx0:null; // the next round stays hidden until this one ends
-  let h=dwCard(cur,'هذا الأسبوع')+(nxt?dwCard(nxt,'الأسبوع القادم'):'<div class="card"><p class="amt">هذا آخر أسبوع في الدورة '+(cur.c+1)+'. جدول الدورة القادمة يُعلن بعد انتهائها.</p></div>');
+  const show=dwDone(cur)?nxt:cur;
+  let h='';
+  if(st.isAdmin&&!P){const rq=dwReqs().filter(r=>r.s==='pending');for(const r of rq){const n=dwAt(addDays(r.wk,7)),to=n&&n.c===r.x.c?'وتنتقل إلى '+esc(nameOf(n.chef)):'وتكون دوريته الأسبوع القادم';h+='<div class="alertb"><span>'+esc(nameOf(r.x.chef))+' طلب تأجيل دوريته ('+fmtDay(r.wk)+')، '+to+'.</span><span class="row" style="margin:0"><button class="pri" data-dwacc="'+r.wk+'">موافقة</button><button data-dwrej="'+r.wk+'">رفض</button></span></div>'}}
+  h+=show?dwCard(show):'<div class="card"><p class="amt">انتهت دوريات الدورة '+(cur.c+1)+'. جدول الدورة القادمة يُعلن بعد انتهائها.</p></div>';
   // the table of the current round (and the next one once this round is near its end)
   const rounds=[cur.round];
   for(const r of rounds){
     h+='<div class="card"><h4>جدول الدورة '+(r.c+1)+'</h4><div class="tbl"><table class="dwt"><thead><tr><th>#</th><th>الأسبوع</th><th>المعزّب</th><th>المساعد</th><th>الحالة</th><th>التقييم</th></tr></thead><tbody>';
     r.chefs.forEach((c,i)=>{const wk=dwKey(dwDay(DW1)+(r.start+i)*7*864e5),x=dwAt(wk),p=x&&dwPlan(x),rs=x?dwRatings(x):[],avg=dwAvg(rs),open=wk<=today;
-      const stt=wk===cur.week?'<span class="dwnow">الحالي</span>':x.end<today?'✓':p?dmN(p.date):'—';
+      const stt=dwSkipped(x)?'مؤجلة':x.end<today||(x.week<=today&&dwDone(x))?'✓':show&&wk===show.week?'<span class="dwnow">القادمة</span>':p?dmN(p.date):'—';
       const mine=U[me]?.dwr?.[wk]?.v,rate=avg?'⭐ '+avg:(open&&x&&dwCanRate(x)&&!mine?'<span class="dwgo">قيّم</span>':'—');
-      h+='<tr'+(wk===cur.week?' class="cur"':'')+(open?' data-dwrow="'+wk+'" tabindex="0"':'')+'><td>'+(i+1)+'</td><td>'+dmN(wk)+'</td><td>'+esc(dwShort(c))+'</td><td>'+esc(dwShort(r.asst[i]))+'</td><td>'+stt+'</td><td>'+rate+'</td></tr>'});
+      h+='<tr'+(show&&wk===show.week?' class="cur"':'')+(open?' data-dwrow="'+wk+'" tabindex="0"':'')+'><td>'+(i+1)+'</td><td>'+dmN(wk)+'</td><td>'+esc(dwShort(c))+'</td><td>'+esc(dwShort(r.asst[i]))+'</td><td>'+stt+'</td><td>'+rate+'</td></tr>'});
     h+='</tbody></table></div><p class="amt">اضغط على أي عزيمة في الجدول لتقييمها أو لإضافة صورها.</p>'+(r.c>0?'<p class="amt">رُتّبت هذه الدورة عشوائياً: كل عضو بدور ومساعد مختلفين عن الدورة السابقة.</p>':'')+'</div>';
   }
   el.innerHTML=h;fillProofs();
@@ -644,17 +666,20 @@ async function dwSet(week){
   const x=dwAt(week);if(!x)return;
   const date=$('dwD'+week).value,time=$('dwT'+week).value;
   if(!date||!time)return msg('اختر اليوم ووقت التقليط.');
+  if(!dwAllowed(x).includes(date))return msg('هذا اليوم غير متاح للدورية.');
+  if(date<today&&(!st.isAdmin||x.chef===st.myMid))return;
   const b=bookings()[date]?.active;
   if(b&&b.s==='ok'&&!confirm('يوم '+fmtD(date)+' محجوز لـ '+nameOf(b.mid)+'. تبي تكمل؟'))return;
   const v={date,time,at:Date.now()};
   if(x.chef===st.myMid)await run(()=>putUser(me,{dw:{...(U[me]?.dw||{}),[week]:v}}));
   else if(st.isAdmin)await adminSet({['dw.'+week]:{date,time}});
   else return;
+  if(date<today){msg('سُجّلت العزيمة بدون إشعار.');render();return}
   pushNotify({id:'dw:'+week+':'+date+':'+time,to:'all',self:true,tag:'dw:'+week,body:'حياكم الله على الدورية يوم '+fmtD(date)+' عند '+nameOf(x.chef)+'، والتقليط الساعة '+fmtT(time)+' 🍽️'});
   msg('تم، ووصل الإشعار للأعضاء.');render();
 }
 /* rating opens on the dinner day, or from the start of the week if no day was set; hosts don't rate themselves */
-function dwCanRate(x){const p=dwPlan(x);return !!st.myMid&&!P&&x.chef!==st.myMid&&x.asst!==st.myMid&&(p?p.date<=today:x.week<=today)}
+function dwCanRate(x){const p=dwPlan(x);return !dwSkipped(x)&&!!st.myMid&&!P&&x.chef!==st.myMid&&x.asst!==st.myMid&&(p?p.date<=today:x.week<=today)}
 const dwCanPhoto=x=>!P&&(x.chef===st.myMid||x.asst===st.myMid||st.isAdmin)&&x.week<=today;
 function dwOpen(week){
   const x=dwAt(week);if(!x)return;S.dwOpen=week;
@@ -664,9 +689,49 @@ function dwOpen(week){
   if(dwCanRate(x)){let b='';for(let i=1;i<=10;i++)b+='<button class="dwn'+(my===i?' on':'')+'" data-dwrate="'+week+'|'+i+'">'+i+'</button>';h+='<p class="amt">'+(my?'تقييمك '+my+' من 10، وتقدر تغيّره:':'قيّم العزيمة من 1 إلى 10:')+'</p><div class="dwrow">'+b+'</div>'}
   else if(st.myMid&&(x.chef===st.myMid||x.asst===st.myMid))h+='<p class="amt">التقييم للأعضاء، وأنت من أصحاب العزيمة.</p>';
   else if(st.myMid)h+='<p class="amt">يبدأ التقييم من يوم العزيمة.</p>';
+  const dish=dwDish(x),canDish=!P&&(x.chef===st.myMid||x.asst===st.myMid||st.isAdmin);
+  h+='<p><b>الطبخة:</b> '+(dish?esc(dish):'<span class="amt">لم تُكتب بعد</span>')+'</p>';
+  if(canDish)h+='<div class="row"><input id="dwDish" maxlength="60" placeholder="وش الطبخة؟" value="'+esc(dish)+'"><button data-dwdish="'+week+'">حفظ</button></div>';
   h+='<h4 style="margin-top:18px">صور العزيمة</h4>'+(ph.length?'<div class="dwph">'+ph.map(f=>'<a href="#" class="pf" data-pf="'+esc(f.id)+'"><img data-pf="'+esc(f.id)+'" alt="صورة العزيمة"></a>').join('')+'</div>':'<p class="amt">لا صور بعد.</p>');
   if(dwCanPhoto(x))h+='<div class="row"><label class="btn">رفع صورة<input type="file" accept="image/*" data-dwph="'+week+'" hidden></label></div>';
   modal(h);fillProofs();
+}
+/* swap this week's host and helper with next week's (same round), and save the round so it stays that way */
+async function dwSwap(week){
+  const x=dwAt(week),n=x&&dwAt(addDays(week,7));if(!n||n.c!==x.c)return false;
+  const ch=x.round.chefs.slice(),as=x.round.asst.slice(),i=x.pos;[ch[i],ch[i+1]]=[ch[i+1],ch[i]];[as[i],as[i+1]]=[as[i+1],as[i]];
+  await adminSet({['dwc.'+x.c]:{chefs:ch,asst:as}});
+  const a=x.chef,b=n.chef,ua=st.uidOf(a),ub=st.uidOf(b);
+  if(ub)pushNotify({id:'dwsw:'+week+':'+b,to:ub,tag:'dw:'+week,body:'صارت عليك دورية هذا الأسبوع بدل '+nameOf(a)+'، ومساعدك '+nameOf(n.asst)+' 🍽️'});
+  if(ua)pushNotify({id:'dwsw:'+week+':'+a,to:ua,tag:'dw:'+week,body:'تأجّلت دوريتك إلى الأسبوع القادم ('+fmtDay(addDays(week,7))+').'});
+  return true;
+}
+async function dwExtend(week){
+  const x=dwAt(week);if(!x)return false;
+  const ch=x.round.chefs.slice(),as=x.round.asst.slice(),i=x.pos;ch.splice(i+1,0,ch[i]);as.splice(i+1,0,as[i]);
+  const skip=[...(Array.isArray(x.round.skip)?x.round.skip:[]).map(k=>k>i?k+1:k),i];
+  await adminSet({['dwc.'+x.c]:{chefs:ch,asst:as,skip}});
+  const ua=st.uidOf(x.chef);if(ua)pushNotify({id:'dwext:'+week,to:ua,tag:'dw:'+week,body:'تأجّلت دوريتك إلى الأسبوع القادم ('+fmtDay(addDays(week,7))+').'});
+  return true;
+}
+function dwPost(week){
+  const x=dwAt(week);if(!x||x.chef!==st.myMid)return;
+  const n=dwAt(addDays(week,7)),last=!n||n.c!==x.c;
+  if(!confirm(last?'تطلب تأجيل دوريتك؟ بعد موافقة المشرف تكون دوريتك الأسبوع القادم.':'تطلب تأجيل دوريتك؟ بعد موافقة المشرف تنتقل إلى '+nameOf(n.chef)+' وتكون أنت الأسبوع الذي بعده.'))return;
+  run(()=>putUser(me,{dwpost:{...(U[me]?.dwpost||{}),[week]:{at:Date.now()}}})).then(()=>{
+    pushNotify({id:'dwpost:'+week+':'+Date.now(),to:'admins',tag:'dwpost:'+week,body:nameOf(x.chef)+' طلب تأجيل دوريته هذا الأسبوع. افتح «الدورية» للموافقة.'});
+    msg('أُرسل طلب التأجيل للمشرف.');render()});
+}
+async function dwDecide(week,ok){
+  if(!st.isAdmin)return;const x=dwAt(week);if(!x)return;const ua=st.uidOf(x.chef);
+  if(ok){const n=dwAt(addDays(week,7));if(n&&n.c===x.c)await dwSwap(week);else await dwExtend(week)}
+  else if(ua)pushNotify({id:'dwrej:'+week,to:ua,tag:'dw:'+week,body:'لم تتم الموافقة على تأجيل دوريتك هذا الأسبوع.'});
+  await adminSet({['dwpost.'+week]:{s:ok?'ok':'no'}});render();
+}
+async function dwSkip(week){
+  const x=dwAt(week),n=x&&dwAt(addDays(week,7));if(!st.isAdmin||!n||n.c!==x.c)return;
+  if(!confirm('تجاوز دور '+nameOf(x.chef)+' هذا الأسبوع؟ تنتقل الدورية إلى '+nameOf(n.chef)+' ومساعده '+nameOf(n.asst)+'، ويصير '+nameOf(x.chef)+' الأسبوع القادم.'))return;
+  if(await dwSwap(week)){msg('تم تجاوز الدور.');render()}
 }
 function dwShareText(week){const x=dwAt(week),p=x&&dwPlan(x);return p?dwInvite(x,p):''}
 async function dwImage(week){
@@ -703,7 +768,13 @@ document.addEventListener('click',e=>{
   const i=e.target.closest('[data-dwimg]');if(i){dwImage(i.dataset.dwimg);return}
   const r=e.target.closest('[data-dwrate]');if(r){const[k,v]=r.dataset.dwrate.split('|');dwRate(k,Number(v));return}
   const o=e.target.closest('[data-dwrow]');if(o){dwOpen(o.dataset.dwrow);return}
+  const pp=e.target.closest('[data-dwpost]');if(pp){dwPost(pp.dataset.dwpost);return}
+  const sk=e.target.closest('[data-dwskip]');if(sk){dwSkip(sk.dataset.dwskip);return}
+  const ac=e.target.closest('[data-dwacc]');if(ac){dwDecide(ac.dataset.dwacc,true);return}
+  const rj=e.target.closest('[data-dwrej]');if(rj){dwDecide(rj.dataset.dwrej,false);return}
+  const ds=e.target.closest('[data-dwdish]');if(ds){const wk=ds.dataset.dwdish,v=$('dwDish').value.trim();run(()=>putUser(me,{dwd:{...(U[me]?.dwd||{}),[wk]:{v,at:Date.now()}}})).then(()=>{render();dwOpen(wk)});return}
 });
+$('sDwSave').onclick=()=>{const v=[...document.querySelectorAll('#sDwDays input:checked')].map(i=>Number(i.value));if(!v.length)return msg('اختر يوماً واحداً على الأقل.');adminSet({'set.dwdays':v}).then(()=>{msg('حُفظت أيام الدورية.');render()})};
 document.addEventListener('change',e=>{const f=e.target.closest('[data-dwph]');if(f){dwPhoto(f.dataset.dwph,f.files[0]);f.value=''}});
 
 function render(){
@@ -714,7 +785,7 @@ function render(){
   $('tabS').hidden=!st.isAdmin;$('tabP').hidden=!st.myMid;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderD();renderM();renderS();renderBell(days);fillProofs();announceDecisions();{const sig=(dwAt(today)?.week||'')+JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
+  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderD();renderM();renderS();renderBell(days);fillProofs();announceDecisions();{const sig=(dwAt(today)?.week||'')+(st.g('dwc.'+(dwAt(today)?.c??0))?.at||'')+JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
 }
 function renderWho(){
   const w=$('who');
@@ -1124,6 +1195,7 @@ function renderM(){
 }
 function renderS(){
   if(!st.isAdmin)return;
+  {const ds=dwDays(),k=JSON.stringify(ds);if($('sDwDays').dataset.k!==k){$('sDwDays').dataset.k=k;$('sDwDays').innerHTML=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].map((n,i)=>'<label><input type="checkbox" value="'+i+'"'+(ds.includes(i)?' checked':'')+'> '+n+'</label>').join('')}}
   $('sWho').textContent=owner?'أنت مالك التطبيق.':'أنت مشرف.';
   const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v??''};
   set('sName',st.name);set('sAmt',defaultAmt());set('sMon',monthOverride(S.month));set('sHours',st.hours);set('sTie',st.tie);
@@ -1542,7 +1614,13 @@ function renderPDw(){
   for(let w=0;w<end;w++){const x=dwAt(dwKey(dwDay(DW1)+w*7*864e5));if(!x||(x.chef!==mid&&x.asst!==mid))continue;
     const host=x.chef===mid,p=dwPlan(x),rs=dwRatings(x),avg=dwAvg(rs),past=x.end<today,now=x.week===cur.week;
     if(host&&avg)avgs.push(+avg);
-    rows.push('<li><div><b>'+(host?'معزّب':'مساعد')+(host?' ومعك '+esc(nameOf(x.asst)):' مع '+esc(nameOf(x.chef)))+'</b><span class="amt">الدورة '+(x.c+1)+'، الأسبوع '+(x.pos+1)+' · '+(p?esc(fmtD(p.date))+' · التقليط '+esc(fmtT(p.time)):fmtDay(x.week)+' – '+fmtDay(x.end))+'</span></div><span>'+(now?'<span class="dwnow">هذا الأسبوع</span>':past?(avg?'⭐ '+avg+' <small class="amt">('+rs.length+')</small>':'✓'):'قادم')+'</span></li>')}
+    if(dwSkipped(x))continue;
+    const done=x.week<=today&&dwDone(x),dish=dwDish(x);
+    rows.push('<li class="pdw"><div><b>'+(host?'معزّب ومعك '+esc(nameOf(x.asst)):'مساعد مع '+esc(nameOf(x.chef)))+'</b>'
+      +'<span class="amt">الدورة '+(x.c+1)+'، الأسبوع '+(x.pos+1)+' · '+(p?esc(fmtD(p.date))+' · التقليط '+esc(fmtT(p.time)):fmtDay(x.week)+' – '+fmtDay(x.end))+'</span>'
+      +(dish?'<span>🍲 الطبخة: '+esc(dish)+'</span>':'')
+      +(done?'<span>'+(avg?'⭐ تقييمكم كان '+avg+' من 10 <small class="amt">('+rs.length+(rs.length===1?' تقييم':' تقييمات')+')</small>':'<span class="amt">لا تقييم بعد</span>')+'</span>':'')
+      +'</div><span>'+(done?'✓':now?'<span class="dwnow">هذا الأسبوع</span>':'قادم')+'</span></li>')}
   $('pDw').innerHTML=rows.join('')||'<li><span class="amt">لا أدوار لك بعد.</span></li>';
   $('pDwSum').textContent=avgs.length?'متوسط تقييم عزايمك: '+(avgs.reduce((a,b)=>a+b,0)/avgs.length).toFixed(1).replace(/\.0$/,'')+' من 10، في '+avgs.length+(avgs.length===1?' عزيمة':' عزايم')+'.':'';
 }
