@@ -7,12 +7,13 @@
 <title>الاستراحة</title>
 <meta name="description" content="تطبيق مشترك لأعضاء استراحة: متابعة القطة الشهرية ومن دفع، وتقويم لطلب حجز الاستراحة يوماً كاملاً، يصوّت عليه بقية الأعضاء بالموافقة أو الرفض مع السبب، ويُحسم بالأغلبية أو بعد ثماني ساعات. كل عضو يربط اسمه بحسابه ويسجّل دفعه وحجوزاته بنفسه. واجهة عربية بأسلوب كشف حساب: ترويسة رملية بحافة مسننة، أرصدة بأشرطة خضراء وحمراء، وتذييل داكن بالإجماليات.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Lalezar&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <script>/* if the app cannot start (an old phone, a blocked script), show why instead of "loading" forever */
 (function(){var shown=false;function say(t){if(shown)return;var v=(navigator.userAgent.match(/OS (\d+)_(\d+)/)||[]),msg=t+(v[1]?' · iOS '+v[1]+'.'+v[2]:''),hit=false;['who','lgWait'].forEach(function(id){var el=document.getElementById(id);if(el&&/التحميل/.test(el.textContent)){el.textContent=msg;el.style.color='#b23b2e';hit=true}});if(hit)shown=true}
 window.addEventListener('error',function(e){say('تعذّر تشغيل التطبيق: '+(e.message||'خطأ'))});
 window.addEventListener('unhandledrejection',function(e){say('تعذّر تشغيل التطبيق: '+((e.reason&&e.reason.message)||e.reason||'خطأ'))});
-setTimeout(function(){say('لم يكتمل التحميل. اسحب الصفحة للأسفل لتحديثها، أو حدّث نظام الجوال')},25000)})();</script>
+window.__fbFail=function(){say('تعذّر تحميل مكوّنات التطبيق. تأكد من الإنترنت، وأوقف مانع الإعلانات أو الـVPN إن وُجد، ثم أعد فتح الصفحة')};
+setTimeout(function(){say(!window.__fbStage?'لم تُحمَّل مكوّنات التطبيق بعد. تأكد من الإنترنت، وأوقف مانع الإعلانات أو الـVPN إن وُجد، ثم اسحب الصفحة للتحديث':'الخادم لم يستجب بعد. اسحب الصفحة للأسفل لتحديثها')},20000)})();</script>
 <style>:root{--ld1:#fbf8f2;--ld2:#f4eee3;--ld3:#f6f0e5;--ld4:#efe7d8;--ld5:#2a241e;--ld6:#8b8175;--ld7:#e3d8c4;--ld8:#e9e0cf;--ld9:#dccbab;--ld10:#2b2622;--ld11:#fbf8f2;--ld12:#3e6a49;--ld13:#b0432c;--ld14:#c8b48a;--ld15:#5e5346;--ld16:#6b5f50;--ld17:rgb(251 248 242/.9);--ld18:#e4eee5;--ld19:#8a5a12;--ld20:#fbefd6;--ld21:#8a5a12;--ld22:#f7e1dc;--ld23:rgb(251 248 242/.88)}
 :root[data-theme=dark]{--ld1:#16130f;--ld2:#221d18;--ld3:#1d1915;--ld4:#2b241d;--ld5:#f1e9dc;--ld6:#a59a8c;--ld7:#3a3128;--ld8:#2f2821;--ld9:#3a3024;--ld10:#e9dcc4;--ld11:#1b1713;--ld12:#7fbf8e;--ld13:#f08a72;--ld14:#6b5a3e;--ld15:#cbbda6;--ld16:#b8aa93;--ld17:rgb(22 19 15/.9);--ld18:#1c2e20;--ld19:var(--gold);--ld20:#3a2c10;--ld21:#f0c060;--ld22:#3a1810;--ld23:rgb(22 19 15/.86)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--ld1:#16130f;--ld2:#221d18;--ld3:#1d1915;--ld4:#2b241d;--ld5:#f1e9dc;--ld6:#a59a8c;--ld7:#3a3128;--ld8:#2f2821;--ld9:#3a3024;--ld10:#e9dcc4;--ld11:#1b1713;--ld12:#7fbf8e;--ld13:#f08a72;--ld14:#6b5a3e;--ld15:#cbbda6;--ld16:#b8aa93;--ld17:rgb(22 19 15/.9);--ld18:#1c2e20;--ld19:var(--gold);--ld20:#3a2c10;--ld21:#f0c060;--ld22:#3a1810;--ld23:rgb(22 19 15/.86)}}
@@ -600,7 +601,7 @@ function dwWeek(members, stored, k) {
 
 /* ---------- the weekly dinner page ---------- */
 const dwStored=c=>{const v=st.g('dwc.'+c)?.v;return v&&Array.isArray(v.chefs)&&Array.isArray(v.asst)&&v.chefs.length===v.asst.length?v:null};
-const dwAt=k=>dwWeek(st.members,dwStored,k);
+let DWC={};const dwAt=k=>k in DWC?DWC[k]:(DWC[k]=dwWeek(st.members,dwStored,k));
 const addDays=(k,n)=>dwKey(dwDay(k)+n*864e5);
 const fmtT=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);const d=new Date(2000,0,1,h,m);return d.toLocaleTimeString('ar-SA-u-nu-latn',{hour:'numeric',minute:'2-digit'})};
 /* the plan of a week: what the host (or an admin) confirmed, the newest wins */
@@ -789,6 +790,7 @@ $('sDwSave').onclick=()=>{const v=[...document.querySelectorAll('#sDwDays input:
 document.addEventListener('change',e=>{const f=e.target.closest('[data-dwph]');if(f){dwPhoto(f.dataset.dwph,f.files[0]);f.value=''}});
 
 function render(){
+  DWC={};
   compute();
   document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
   if(S.tab==='s'&&!st.isAdmin)S.tab='q';if(S.tab==='p'&&!st.myMid)S.tab='q';
@@ -1757,6 +1759,6 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
 })();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#dNote,#sNew,#vReason,#sName,#txAmt,#txNote').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
-<script type="module" src="fb.js?v=4"></script>
+<script type="module" src="fb.js?v=5" onerror="window.__fbFail&&window.__fbFail()"></script>
 </body>
 </html>

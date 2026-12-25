@@ -1,10 +1,16 @@
 /* Firebase layer: sign-in by name + 6-digit code, and the same small db/user/assets API the app uses */
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import{getFirestore,doc,collection,onSnapshot,setDoc,getDoc,getDocs,addDoc,query,orderBy,limit,arrayUnion,arrayRemove}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,doc,collection,onSnapshot,setDoc,getDoc,getDocs,addDoc,query,orderBy,limit,arrayUnion,arrayRemove}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{FIREBASE_CONFIG}from'./config.js';
 
-const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app),fs=getFirestore(app);
+window.__fbStage='sdk'; // the Firebase libraries loaded
+const app=initializeApp(FIREBASE_CONFIG),auth=getAuth(app);
+/* long polling: the streaming connection hangs on some iPhones and networks (Safari, private relay, some carriers);
+   a copy of the data kept on the phone opens the app at once next time, and the server brings it up to date */
+let fs;
+try{fs=initializeFirestore(app,{experimentalForceLongPolling:true,localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}
+catch(e){fs=initializeFirestore(app,{experimentalForceLongPolling:true,localCache:memoryLocalCache()})}
 const $=i=>document.getElementById(i);
 const DOMAIN='@estraha.app';
 const wrap=s=>({exists:s.exists(),data:()=>s.data()});
@@ -27,7 +33,13 @@ async function logVisit(uid){
 }
 window.__fbSeen=async()=>{const s=await getDocs(collection(fs,'seen'));const o={};s.forEach(d=>o[d.id]=d.data());return o};
 window.__fbSeenHist=async uid=>{const s=await getDocs(query(collection(fs,'seen/'+uid+'/v'),orderBy('t','desc'),limit(5)));return s.docs.map(d=>d.data())};
-onSnapshot(doc(fs,'pub/members'),s=>{pub=s.exists()?s.data():null;fillLogin()},()=>{});
+try{const c=JSON.parse(localStorage.getItem('estraha.pub')||'null');if(c&&c.owner){pub=c;fillLogin()}}catch{}
+const keepPub=p=>{pub=p;try{localStorage.setItem('estraha.pub',JSON.stringify(p))}catch{}fillLogin()};
+fetch('https://firestore.googleapis.com/v1/projects/'+FIREBASE_CONFIG.projectId+'/databases/(default)/documents/pub/members').then(r=>r.ok?r.json():null).then(j=>{
+  if(!j||!j.fields||window.__pubLive)return;const F=j.fields,list=(F.list?.arrayValue?.values||[]).map(v=>({id:v.mapValue.fields.id.stringValue,name:v.mapValue.fields.name.stringValue})),login={};
+  for(const[k,v] of Object.entries(F.login?.mapValue?.fields||{}))login[k]=v.stringValue;
+  keepPub({owner:!!F.owner?.booleanValue,name:F.name?.stringValue||'',list,login})}).catch(()=>{});
+onSnapshot(doc(fs,'pub/members'),s=>{window.__pubLive=1;keepPub(s.exists()?s.data():null)},()=>{});
 
 function fillLogin(){
   $('lgWait').hidden=true;const setup=!pub||!pub.owner;
@@ -112,6 +124,7 @@ window.__fbSignOut=()=>signOut(auth).then(()=>location.reload());
 onAuthStateChanged(auth,async u=>{
   $('login').hidden=!!u;document.body.classList.toggle('locked',!u);
   if(!u)return;
+  window.__fbStage='in';
   try{const o=await getDoc(doc(fs,'admin/owner'));ownerUid=o.exists()?o.data().uid:null}catch{ownerUid=null}
   window.__fbResolve(n=>n==='db'?db:n==='user'?user:n==='assets'?assets:null);
   logVisit(u.uid);
