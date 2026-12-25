@@ -34,9 +34,9 @@ h1,h2,h3,.sec{font-family:"Lalezar","IBM Plex Sans Arabic",sans-serif;font-weigh
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-header{background:#e2d2b2 url(hdr2-light.svg) left 0 bottom 10px/auto 150px no-repeat;position:relative;padding:22px 0 150px}
-:root[data-theme=dark] header{background-color:#1f1a15;background-image:url(hdr2-dark.svg)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) header{background-color:#1f1a15;background-image:url(hdr2-dark.svg)}}
+header{background:#e2d2b2 url(hdr3-light.svg) left 0 bottom 10px/auto 150px no-repeat;position:relative;padding:22px 0 150px}
+:root[data-theme=dark] header{background-color:#1f1a15;background-image:url(hdr3-dark.svg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) header{background-color:#1f1a15;background-image:url(hdr3-dark.svg)}}
 .hd{align-items:flex-start!important}.cake svg{display:none}.cake{align-self:flex-start;margin-top:44px}
 @media(max-width:480px){header{background-size:auto 128px;padding-bottom:128px}.cake{margin-top:40px}}
 header::after,.ft::before{content:"";position:absolute;inset-inline:0;height:12px;background-size:16px 12px;background-repeat:repeat-x}
@@ -46,6 +46,10 @@ header h1{font-size:42px;line-height:1.1;margin:0;color:var(--ink)}
 .sub{margin:2px 0 8px;color:var(--ld15);font-size:15px}
 .who{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--ld16)}
 .who b{color:var(--ink)}
+.hinfo{display:flex;flex-direction:column;gap:6px;margin-top:22px;padding-top:14px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);font-size:14px;color:var(--ld16)}.hinfo b{color:var(--ink)}
+.hinfo>div{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap}
+.hinfo .ib{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:3px 9px;border:1px solid currentColor;border-radius:999px;font-size:13px;color:inherit;text-decoration:none}
+.hinfo .ib,.hinfo>div>span{flex:none}.hinfo .ib{width:30px;height:30px;min-height:30px;padding:0;justify-content:center;border:0;border-radius:8px}.hinfo .ib svg{width:19px;height:19px}.hinfo .ib:active{background:color-mix(in srgb,currentColor 12%,transparent)}.hinfo .ib svg{width:15px;height:15px;flex:none;fill:currentColor}.hinfo .ib.ibwa svg{fill:#1f9d55}
 .who button{min-height:34px;padding:4px 12px;background:var(--dark);color:#fbf8f2;border:0}
 .cake{display:flex;flex-direction:column;align-items:center;text-align:center;flex:none;width:110px}
 .cake svg{width:84px;height:66px}
@@ -167,7 +171,17 @@ input[type=file]{padding:10px;min-height:auto}
 .dwph{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.dwph img{width:96px;height:96px;object-fit:cover;border-radius:12px;display:block}
 label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);cursor:pointer;font-size:15px}
 .dwt{width:100%;border-collapse:collapse;font-size:13px}.dwt th,.dwt td{padding:8px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.dwt td:nth-child(3),.dwt td:nth-child(4){white-space:normal;line-height:1.3}.dwt{font-size:12.5px}.dwt tr.cur td{background:rgba(169,118,75,.13);font-weight:700}.dwnow{color:#a9764b;font-weight:800}
-.tbl{overflow-x:auto}.dwdays{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.dwdays label{display:flex;align-items:center;gap:6px;font-size:15px}.dwdays input{width:auto;min-height:auto}.dwc .dwh{display:block}.dwc .dwh .dwl{display:block;margin-bottom:4px}.dwsub{display:block;line-height:1.6}.pdw>div>span{display:block;margin-top:3px}.pdw>div>b{display:block}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
+.tbl{overflow-x:auto}
+.txk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}.txk button{min-height:52px;border-radius:16px;font-size:16px;background:var(--bg)}
+.txk button.on{background:var(--soft);border:2px solid #8a6a43;font-weight:700}.txadm{grid-template-columns:1fr 1fr}
+.txr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:10px 0}.txr.one{grid-template-columns:1fr}
+#txForm input,#txForm select{min-height:54px;border-radius:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;margin-top:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;border-radius:999px;padding:6px 14px;background:var(--soft);font-size:15px}.chips button.on{background:#8a6a43;color:#fff;border-color:#8a6a43}
+.txfile{margin:4px 0;justify-content:center;width:100%}
+#addQ{width:50%;min-width:170px;min-height:44px;font-size:15px;padding:6px 14px}#addQ .chev{display:inline-block;transition:transform .2s;margin-inline-start:6px}#addQ.open .chev{transform:rotate(180deg)}
+#txSave{min-height:54px;border-radius:16px;font-size:17px}
+.dwdays{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.dwdays label{display:flex;align-items:center;gap:6px;font-size:15px}.dwdays input{width:auto;min-height:auto}.dwc .dwh{display:block}.dwc .dwh .dwl{display:block;margin-bottom:4px}.dwsub{display:block;line-height:1.6}.pdw>div>span{display:block;margin-top:3px}.pdw>div>b{display:block}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
 #mBody .dwrow{margin-bottom:6px}
 @media(max-width:520px){nav .wrap{gap:0}nav button{flex:1 0 auto;padding-inline:5px;font-size:12.5px}}
 
@@ -182,9 +196,9 @@ b.dim{color:var(--mute);font-weight:500}
 #pv a{color:inherit;font-weight:700}
 .addrow{margin:4px 0 6px}
 .locked>*:not(#login):not(script):not(style){display:none!important}
-#login{position:fixed;inset:0;z-index:50;background:#e2d2b2 url(login2-light.svg) center bottom/cover no-repeat;display:grid;align-items:start;justify-items:center;padding:max(9vh,40px) 20px 20px;overflow:auto}
-:root[data-theme=dark] #login{background-color:#141019;background-image:url(login2-dark.svg)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #login{background-color:#141019;background-image:url(login2-dark.svg)}}
+#login{position:fixed;inset:0;z-index:50;background:#e2d2b2 url(login3-light.svg) center bottom/cover no-repeat;display:grid;align-items:start;justify-items:center;padding:max(9vh,40px) 20px 20px;overflow:auto}
+:root[data-theme=dark] #login{background-color:#141019;background-image:url(login3-dark.svg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #login{background-color:#141019;background-image:url(login3-dark.svg)}}
 #login .lgbox{background:var(--ld23);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .lgbox{width:100%;max-width:380px;background:var(--bg);border-radius:18px;padding:26px 22px;box-shadow:0 20px 50px rgb(43 38 34/.18)}
 .lgbox h1{font-size:36px;margin:0 0 10px;text-align:center}.lgbox label{display:block;margin-top:14px}.lgbox .pri{width:100%;margin-top:18px}
@@ -237,6 +251,10 @@ b.dim{color:var(--mute);font-weight:500}
       <h1 id="appName">الاستراحة</h1>
       <p class="sub" id="hSub"></p>
       <div class="who" id="who">جارٍ التحميل…</div>
+      <div class="hinfo">
+        <div><span>العامل: <b>شهاب</b></span><a class="ib" href="tel:0542650371" aria-label="اتصال بالعامل شهاب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg></a><a class="ib ibwa" href="https://wa.me/966542650371" target="_blank" rel="noopener" aria-label="واتساب العامل شهاب"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 1.9 1.1 1 2 1.3 2.3 1.4.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.7-.1 1.2z"/></svg></a></div>
+        <div><span>موقع الاستراحة</span><a class="ib" href="https://maps.app.goo.gl/AhJ2btgpDCNe22VXA?g_st=ac" target="_blank" rel="noopener" aria-label="فتح موقع الاستراحة في الخرائط"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></a></div>
+      </div>
     </div>
     <div class="cake" aria-label="عمر الاستراحة">
       <svg viewBox="0 0 80 64" aria-hidden="true"><g fill="#c9a24d"><path d="M14 6l1.4 2.8 3 .4-2.2 2 .6 3-2.8-1.5-2.8 1.5.6-3-2.2-2 3-.4z"/><path d="M68 10l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/></g>
@@ -263,7 +281,23 @@ b.dim{color:var(--mute);font-weight:500}
 
 <section id="q" role="tabpanel"><div class="wrap">
   <div class="mbar"><button id="qPrev" aria-label="الشهر السابق">›</button><h2 id="qTitle"></h2><button id="qNext" aria-label="الشهر التالي">‹</button></div>
-  <div id="qAddHost"></div>
+  <div id="qAddHost">
+  <div class="row addrow"><button class="pri" id="addQ" aria-expanded="false" aria-controls="txForm">إضافة مصروفات <span class="chev">▾</span></button></div>
+  <div class="card" id="txForm" hidden>
+    <h4>إضافة مصروفات</h4>
+    <div class="txk"><button type="button" data-txk="bill">مصروف</button><button type="button" data-txk="qatta">قطة / إيداع</button></div>
+    <div class="txk txadm"><button type="button" data-txk="out">تحويل من حساب الاستراحة</button><button type="button" data-txk="open">رصيد سابق</button></div>
+    <div class="txr"><input id="txAmt" type="number" inputmode="decimal" min="1" step="any" placeholder="المبلغ" aria-label="المبلغ"><select id="txWho" aria-label="مين دفع؟"></select></div>
+    <input id="txNote" maxlength="80" placeholder="السبب" aria-label="السبب">
+    <div class="chips" id="txChips"></div>
+    <label class="btn txfile">📎 إرفاق ملف (اختياري)<input id="txFile" type="file" accept="image/*" hidden></label>
+    <img id="txPrev" class="thumb" hidden alt="معاينة الملف المرفق">
+    <div class="txr"><input id="txDate" type="date" aria-label="التاريخ"><button class="pri" id="txSave">حفظ</button></div>
+    <p class="amt" id="txHint"></p>
+    <p class="warn" id="txErr" hidden></p>
+    <div class="row" style="margin-top:4px"><button id="txCancel">إلغاء</button></div>
+  </div>
+  </div>
   <div class="card" id="apprCard" hidden>
     <h4 id="apprT">بانتظار الاعتماد</h4>
     <p class="amt">راجع المستند أو الشرح، ثم اعتمد الدفعة لتُحتسب في الرصيد، أو ارفضها مع ذكر السبب.</p>
@@ -296,24 +330,6 @@ b.dim{color:var(--mute);font-weight:500}
 <section id="p" role="tabpanel" hidden><div class="wrap">
   <div class="card ph" id="pHead"></div>
   <div class="tiles" id="pTiles"></div>
-  <div class="row addrow" style="margin-top:16px"><button class="pri" id="addQ">إضافة قطة / إيداع</button></div>
-  <div id="pAddHost">
-  <div class="card" id="txForm" hidden>
-    <h4 id="txT">دفعة قطة</h4>
-    <label for="txType">النوع</label>
-    <select id="txType"><option value="qatta">قطة شهرية</option><option value="bill">فاتورة أو مصروف دفعه العضو للاستراحة</option><option value="exp">مصروف من صندوق الاستراحة</option></select>
-    <label for="txWho" id="txWhoL">العضو الذي دفع</label><select id="txWho"></select>
-    <label for="txAmt" id="txAmtL">المبلغ (ريال)</label><input id="txAmt" type="number" inputmode="decimal" min="1" step="any">
-    <label for="txNote">الوصف</label><input id="txNote" maxlength="80">
-    <label for="txDate">التاريخ</label><input id="txDate" type="date">
-    <label for="txFile" id="txFileL">صورة المستند (فاتورة أو إيصال تحويل)</label>
-    <input id="txFile" type="file" accept="image/*">
-    <img id="txPrev" class="thumb" hidden alt="معاينة الصورة المرفقة">
-    <p class="amt" id="txHint" style="margin-top:10px"></p>
-    <p class="warn" id="txErr" hidden></p>
-    <div class="row"><button class="pri" id="txSave">حفظ</button><button id="txCancel">إلغاء</button></div>
-  </div>
-  </div>
   <h3 class="sec"><span>القطة الشهرية</span></h3>
   <p class="amt">تُحتسب دفعاتك المعتمدة على الأشهر بالترتيب من أول شهر، فيظهر لكل شهر هل غطّته دفعاتك أو لا.</p>
   <ul class="lines" id="pMonths"></ul>
@@ -1078,49 +1094,59 @@ function renderQ(){
   $('fOwe').textContent=num(T.owe);$('fOwed').textContent=num(T.owed);
   $('fDate').textContent='صدر في '+new Date().toLocaleDateString('en-GB');
 }
+const CHIPS={bill:['مقاضي','راتب العامل','موية','غاز','اجار الاستراحة','كهرباء','فحم وحطب','صيانة','نظافة','إنترنت','قهوة وشاي','ماء شرب','أدوات ومستلزمات','مطبخ'],
+  qatta:['قطة الشهر','قطة مقدّمة','إيداع'],out:['تحويل للعضو','استرجاع مبلغ'],open:['رصيد سابق']};
+const BOX='__box';
+/* one form for every kind of entry: members log an expense or a payment; admins also choose who paid and the admin-only kinds */
 function openTx(type,mid){
   if(!st.myMid&&!st.isAdmin)return;
-  const f=$('txForm'),host=S.tab==='p'?$('pAddHost'):$('qAddHost');if(f.parentNode!==host)host.appendChild(f);f.hidden=false;
-  $('txWho').innerHTML=st.members.filter(m=>st.isAdmin||m.id===st.myMid).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>').join('');
-  $('txWho').value=mid||st.myMid||st.members[0]?.id||'';
-  $('txWhoL').hidden=$('txWho').hidden=!st.isAdmin;
-  const OPT={qatta:'قطة / إيداع',bill:'فاتورة أو مصروف دفعته للاستراحة',open:'رصيد سابق (افتتاحي)',out:'تحويل من حساب الاستراحة إلى العضو',exp:'مصروف من صندوق الاستراحة'};
-  $('txType').innerHTML=Object.entries(OPT).filter(([k])=>st.isAdmin||k==='qatta'||k==='bill').map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('');
-  $('txType').value=type;
-  $('txAmt').value=type==='qatta'?(dueOf(mk(new Date()))||''):'';
-  $('txNote').value=type==='qatta'?'قطة '+fmtM(mk(new Date())):'';
+  const k=type==='exp'?'bill':(CHIPS[type]?type:'bill');S.txk=k;S.txMid=type==='exp'?BOX:(mid||'');
+  $('txAmt').value=k==='qatta'?(dueOf(mk(new Date()))||''):'';$('txNote').value='';
   $('txDate').value=today;$('txErr').hidden=true;$('txFile').value='';$('txPrev').hidden=true;$('txPrev').removeAttribute('src');
-  syncTx();f.scrollIntoView({behavior:'smooth',block:'center'});$('txAmt').focus();
+  $('txForm').hidden=false;syncTx();
 }
-function syncTx(){const t=$('txType').value;$('txT').textContent={exp:'مصروف من صندوق الاستراحة',bill:'مصروف أو فاتورة دفعها العضو',open:'رصيد سابق',out:'تحويل من حساب الاستراحة',qatta:'قطة / إيداع'}[t];
-  $('txAmtL').textContent=t==='open'?'المبلغ (ريال) — سالب إذا كان عليه':'المبلغ (ريال)';$('txAmt').min=t==='open'?'':'1';
-  $('txWhoL').hidden=$('txWho').hidden=!st.isAdmin||t==='exp';
-  $('txNote').placeholder=t==='qatta'?'مثال: حوّلت قطة يناير من حساب الراجحي بتاريخ…':'مثال: فاتورة الكهرباء لشهر ديسمبر، دفعتها من حسابي';
-  const selfEntry=t!=='exp'&&(!st.isAdmin||$('txWho').value===st.myMid);
-  $('txFileL').hidden=$('txFile').hidden=t==='exp'&&!st.isAdmin;
-  $('txHint').textContent=selfEntry?'أرفق صورة المستند (فاتورة أو إيصال تحويل)، أو اكتب شرحاً كاملاً لا يقل عن 20 حرفاً. الدفعة لا تُحتسب في الرصيد حتى يعتمدها مشرف.':'ما يسجّله المشرف باسم عضو آخر يُعتمد مباشرة. الصورة اختيارية.'}
+function syncTx(){
+  const k=S.txk||'bill',adm=st.isAdmin&&!P;
+  document.querySelectorAll('[data-txk]').forEach(b=>b.classList.toggle('on',b.dataset.txk===k));
+  document.querySelector('.txadm').hidden=!adm;
+  // who: admins only; an expense can also come from the rest house's own money
+  const sel=$('txWho'),keep=sel.value||S.txMid;
+  const opts=(k==='bill'?[[BOX,'صندوق الاستراحة']]:[]).concat(st.members.map(m=>[m.id,m.name]));
+  sel.innerHTML='<option value="">'+(k==='out'?'لمن؟':'مين دفع؟')+'</option>'+opts.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(n)+'</option>').join('');
+  sel.value=opts.some(o=>o[0]===keep)?keep:'';
+  sel.hidden=!adm;sel.parentNode.classList.toggle('one',!adm);
+  $('txAmt').min=k==='open'?'':'1';$('txAmt').placeholder=k==='open'?'المبلغ (سالب إذا عليه)':'المبلغ';
+  $('txNote').placeholder=k==='qatta'?'الوصف (اختياري)':'السبب';
+  const cur=$('txNote').value;
+  $('txChips').innerHTML=(CHIPS[k]||[]).map(c=>'<button type="button" class="'+(c===cur?'on':'')+'" data-chip="'+esc(c)+'">'+esc(c)+'</button>').join('');
+  const self=!adm||sel.value===st.myMid;
+  $('txHint').textContent=(k==='bill'||k==='qatta')&&self?'تُرسل للمشرف، وتُحتسب في رصيدك بعد اعتمادها. الإرفاق اختياري.':'';
+}
 async function saveTx(){
-  const type=$('txType').value,amt=Math.round(Number($('txAmt').value)*100)/100,note=$('txNote').value.trim().slice(0,80),date=$('txDate').value||today;
+  const k=S.txk||'bill',adm=st.isAdmin&&!P,who=adm?$('txWho').value:st.myMid;
+  const amt=Math.round(Number($('txAmt').value)*100)/100,date=$('txDate').value||today;
+  let note=$('txNote').value.trim().slice(0,80);
   const err=t=>{$('txErr').textContent=t;$('txErr').hidden=false};
-  if(type==='open'?!(amt!==0&&isFinite(amt)):!(amt>0))return err('اكتب مبلغاً صحيحاً.');
-  if((type==='open'||type==='out')&&!st.isAdmin)return;
-  if((type==='bill'||type==='exp')&&!note)return err('اكتب وصف الفاتورة أو المصروف.');
+  if(k==='open'?!(amt!==0&&isFinite(amt)):!(amt>0))return err('اكتب مبلغاً صحيحاً.');
+  if((k==='open'||k==='out')&&!adm)return;
+  if(adm&&!who)return err(k==='out'?'اختر لمن التحويل.':'اختر مين دفع.');
+  if(k==='bill'&&!note)return err('اكتب السبب أو اختر واحداً من الاختصارات.');
+  if(k==='qatta'&&!note)note='قطة '+fmtM(mk(new Date(date+'T12:00')));
   if(P==='new')return msg('هذه معاينة، لا يُحفظ شيء.');
+  const type=k==='bill'&&who===BOX?'exp':k,mid=type==='exp'?null:who;
   const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  const mid=type==='exp'?null:(st.isAdmin?$('txWho').value:st.myMid);
   const self=(type==='qatta'||type==='bill')&&mid===st.myMid,file=$('txFile').files[0];
-  if(self&&!file&&note.length<20)return err('أرفق صورة المستند، أو اكتب شرحاً كاملاً لا يقل عن 20 حرفاً.');
   if(type!=='exp'&&!mid)return;
-  const btn=$('txSave');btn.disabled=true;btn.textContent=file?'جارٍ رفع الصورة…':'جارٍ الحفظ…';
+  const btn=$('txSave');btn.disabled=true;btn.textContent=file?'جارٍ رفع الملف…':'جارٍ الحفظ…';
   let proof=null;
-  try{if(file){const assets=await window.claude?.use?.('assets');if(!assets)throw new Error('رفع الصور غير متاح لك. اكتب شرحاً كاملاً بدلاً منها.');
+  try{if(file){const assets=await window.claude?.use?.('assets');if(!assets)throw new Error('رفع الملفات غير متاح الآن، احفظ بدون إرفاق.');
       const r=await assets.upload(await shrink(file));proof={id:r.id}}}
-  catch(e){btn.disabled=false;btn.textContent='حفظ';return err(e?.message||'تعذّر رفع الصورة.')}
+  catch(e){btn.disabled=false;btn.textContent='حفظ';return err(e?.message||'تعذّر رفع الملف.')}
   let p;
-  if(type==='exp'){if(!st.isAdmin)return;p=adminSet({['exp.'+id]:{amt,note,date,...(proof?{proof}:{})}})}
+  if(type==='exp'){if(!adm)return;p=adminSet({['exp.'+id]:{amt,note,date,...(proof?{proof}:{})}})}
   else if(self)p=run(()=>putUser(me,{tx:{...(U[me]?.tx||{}),[id]:{type,amt,note,date,at:Date.now(),...(proof?{proof}:{})}}})).then(render);
   else p=adminSet({['tx.'+mid+'.'+id]:{type,amt,note,date,...(proof?{proof}:{})}});
-  p.then(()=>{btn.disabled=false;btn.textContent='حفظ';$('txForm').hidden=true;msg(self?'أُرسلت الدفعة ('+num(amt)+' ريال) للمشرف، وتظهر في رصيدك بعد اعتمادها.':'تمت إضافة '+num(amt)+' ريال.')});
+  p.then(()=>{btn.disabled=false;btn.textContent='حفظ';$('txForm').hidden=true;msg(self?'أُرسلت ('+num(amt)+' ريال) للمشرف، وتظهر في رصيدك بعد اعتمادها.':'تمت إضافة '+num(amt)+' ريال.')}).catch(()=>{btn.disabled=false;btn.textContent='حفظ'});
 }
 async function shrink(file){
   try{const bmp=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');
@@ -1263,8 +1289,13 @@ $('qList').onclick=e=>{const b=e.target.closest('button');
 $('qList').onkeydown=e=>{const li=e.target.closest('[data-mem]');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();li.click()}};
 $('expList').onclick=e=>{const b=e.target.closest('[data-delexp]');if(!b)return;if(b.dataset.sure)adminSet({['exp.'+b.dataset.delexp]:null});else{b.dataset.sure=1;b.textContent='تأكيد الحذف'}};
 $('qPrev').onclick=()=>{S.month=addM(S.month,-1);S.open=null;render()};$('qNext').onclick=()=>{S.month=addM(S.month,1);S.open=null;render()};
-$('addQ').onclick=()=>openTx('qatta');
-$('txType').onchange=syncTx;$('txWho').onchange=syncTx;
+$('addQ').onclick=()=>{if(!$('txForm').hidden){$('txForm').hidden=true;syncAddQ();return}openTx('bill')};
+function syncAddQ(){const o=!$('txForm').hidden,b=$('addQ');b.classList.toggle('open',o);b.setAttribute('aria-expanded',o)}
+new MutationObserver(syncAddQ).observe($('txForm'),{attributes:true,attributeFilter:['hidden']});
+$('txWho').onchange=syncTx;
+$('txForm').addEventListener('click',e=>{const k=e.target.closest('[data-txk]');if(k){S.txk=k.dataset.txk;if(S.txk==='qatta'&&!$('txAmt').value)$('txAmt').value=dueOf(mk(new Date()))||'';syncTx();return}
+  const c=e.target.closest('[data-chip]');if(c){$('txNote').value=c.dataset.chip;syncTx()}});
+$('txNote').addEventListener('input',()=>document.querySelectorAll('#txChips button').forEach(b=>b.classList.toggle('on',b.dataset.chip===$('txNote').value.trim())));
 $('txFile').onchange=()=>{const f=$('txFile').files[0],im=$('txPrev');if(!f){im.hidden=true;return}try{im.src=URL.createObjectURL(f);im.hidden=false}catch{}};
 $('alert2Go').onclick=()=>{go('q');setTimeout(()=>$('apprCard').scrollIntoView({block:'start'}),50)};
 $('apprList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
