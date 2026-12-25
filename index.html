@@ -386,6 +386,11 @@ b.dim{color:var(--mute);font-weight:500}
 <section id="s" role="tabpanel" hidden><div class="wrap">
   <h2>الإعدادات</h2>
   <p class="amt" id="sWho"></p>
+  <div class="card" id="pvCard">
+    <h4>معاينة التطبيق كعضو</h4>
+    <p class="amt">شاهد التطبيق كما يراه الأعضاء، دون صلاحيات المالك أو المشرف.</p>
+    <div class="row"><a class="btn" href="#member">معاينة كعضو عادي</a></div>
+  </div>
   <div id="sOwnGrp" hidden>
     <h3 class="sgh">🔒 خاص بالمالك</h3>
     <p class="amt sghp">لا يراه غيرك.</p>
@@ -457,11 +462,6 @@ b.dim{color:var(--mute);font-weight:500}
     <h4>إضافة عضو</h4>
     <div class="row"><input id="sNew" placeholder="الاسم الكامل"><button class="pri" id="sAdd">إضافة</button></div>
   </div>
-  <div class="card" id="pvCard">
-    <h4>معاينة التطبيق كعضو</h4>
-    <p class="amt">شاهد التطبيق كما يراه الأعضاء، دون صلاحيات المالك أو المشرف.</p>
-    <div class="row"><a class="btn" href="#member">كعضو عادي</a><a class="btn" href="#new">كعضو جديد لم يربط اسمه</a></div>
-  </div>
 </div></section>
 
 <script>
@@ -482,7 +482,7 @@ const APP=location.href.split('#')[0];
 const S={tab:'q',month:mk(new Date()),cal:mk(new Date()),sel:null};
 let LOADED=new Set(),db=null,user=null,me=null,owner=false,ready=false,realOwner=false,realMe=null,P='';
 /* preview: #member = as a linked member, #new = as a new member (nothing is saved) */
-function applyPreview(){const h=location.hash.slice(1);P=h==='member'||h==='new'?h:'';owner=realOwner&&!P;me=P==='new'?'preview-new':realMe;$('pv').hidden=!P;$('pvT').textContent=P==='new'?'معاينة كعضو جديد لم يربط اسمه بعد. لا يُحفظ أي شيء.':'معاينة كعضو عادي. صلاحيات المالك والمشرف مخفية.'}
+function applyPreview(){const h=location.hash.slice(1);P=h==='member'?h:'';owner=realOwner&&!P;me=P==='new'?'preview-new':realMe;$('pv').hidden=!P;$('pvT').textContent=P==='new'?'معاينة كعضو جديد لم يربط اسمه بعد. لا يُحفظ أي شيء.':'معاينة كعضو عادي. صلاحيات المالك والمشرف مخفية.'}
 addEventListener('hashchange',()=>{applyPreview();if(ready)render()});
 /* base = documents only the owner can write; U = each account's own record */
 let base={members:[],cfg:{},ledger:{},links:{},ops:{},admins:[]},U={},PN={},st=null;
