@@ -400,16 +400,6 @@ b.dim{color:var(--mute);font-weight:500}
     <p id="sPushSt" style="font-weight:700;margin:10px 0 4px">…</p>
     <div class="row"><button id="sPushTg">…</button></div>
   </div>
-  <div class="card" id="sPush" hidden>
-    <h4>إشعار للأعضاء</h4>
-    <p class="amt">لك وحدك كمالك. يصل الإشعار لمن فعّل الإشعارات في جواله.</p>
-    <label for="sPTo">إلى</label>
-    <select id="sPTo"></select>
-    <label for="sPMsg">نص الرسالة</label>
-    <textarea id="sPMsg" rows="3" maxlength="220" placeholder="اكتب رسالتك للأعضاء"></textarea>
-    <div class="row"><button class="pri" id="sPSend">إرسال</button><button id="sPTest">إشعار تجريبي</button></div>
-    <p class="amt" id="sPRes"></p>
-  </div>
   <div class="card" id="sSeen" hidden>
     <h4>آخر دخول للأعضاء</h4>
     <p class="amt">لك وحدك كمالك. يُسجَّل كل دخول بالرقم السري وكل فتح للتطبيق. اضغط على الاسم لعرض آخر 5 مرات.</p>
@@ -429,6 +419,16 @@ b.dim{color:var(--mute);font-weight:500}
   </div>
   <h3 class="sgh">⚙️ إعدادات المالك والمشرفين</h3>
   <p class="amt sghp">يراها المالك والمشرفون.</p>
+  <div class="card" id="sPush" hidden>
+    <h4>إشعار للأعضاء</h4>
+    <p class="amt">للمالك والمشرفين. يصل الإشعار لمن فعّل الإشعارات في جواله.</p>
+    <label for="sPTo">إلى</label>
+    <select id="sPTo"></select>
+    <label for="sPMsg">نص الرسالة</label>
+    <textarea id="sPMsg" rows="3" maxlength="220" placeholder="اكتب رسالتك للأعضاء"></textarea>
+    <div class="row"><button class="pri" id="sPSend">إرسال</button><button id="sPTest">إشعار تجريبي</button></div>
+    <p class="amt" id="sPRes"></p>
+  </div>
   <div class="card">
     <h4>عام</h4>
     <label for="sName">اسم الاستراحة</label>
@@ -440,9 +440,7 @@ b.dim{color:var(--mute);font-weight:500}
     <div class="row"><input id="sAmt" type="number" inputmode="numeric" min="0"><button class="pri" id="sAmtSave">حفظ</button><button id="sAmtDel">حذف المبلغ</button></div>
     <label for="sStart">بداية احتساب القطة (الشهر الأول)</label>
     <div class="row"><input id="sStart" type="month"><button class="pri" id="sStartSave">حفظ</button></div>
-    <div class="row"><button id="sMonPrev" aria-label="الشهر السابق">›</button><label for="sMon" id="sMonL" style="margin:0;flex:1;text-align:center">مبلغ خاص لهذا الشهر</label><button id="sMonNext" aria-label="الشهر التالي">‹</button></div>
-    <div class="row"><input id="sMon" type="number" inputmode="numeric" min="0" placeholder="اتركه فارغاً لاستخدام المبلغ الافتراضي"><button class="pri" id="sMonSave">حفظ</button><button id="sMonDel">إلغاء</button></div>
-    <p class="amt">المبلغ الخاص يُطبَّق على ذلك الشهر وحده. وحذف دفعات الأعضاء يتم من تبويب الحساب بالضغط على اسم العضو.</p>
+    <p class="amt">حذف دفعات الأعضاء يتم من تبويب الحساب بالضغط على اسم العضو.</p>
   </div>
   <div class="card">
     <h4>التصويت على الحجوزات</h4>
@@ -1244,10 +1242,10 @@ function renderS(){
   {const ds=dwDays(),k=JSON.stringify(ds);if($('sDwDays').dataset.k!==k){$('sDwDays').dataset.k=k;$('sDwDays').innerHTML=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].map((n,i)=>'<label><input type="checkbox" value="'+i+'"'+(ds.includes(i)?' checked':'')+'> '+n+'</label>').join('')}}
   $('sWho').textContent=owner?'أنت مالك التطبيق.':'أنت مشرف.';
   const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v??''};
-  set('sName',st.name);set('sAmt',defaultAmt());set('sMon',monthOverride(S.month));set('sHours',st.hours);set('sTie',st.tie);
-  $('sMonL').textContent='مبلغ خاص لشهر '+fmtM(S.month);set('sStart',st.start);
-  $('sOwnGrp').hidden=!owner;$('sAdmins').hidden=!owner;$('sLogins').hidden=!owner;$('sPush').hidden=!owner;$('sSeen').hidden=!owner;$('sPushSw').hidden=!owner;if(owner&&S.pushOff===undefined)loadPushSw();if(owner&&!S.seenAt)loadSeen();
-  if(owner){const opts='<option value="all">جميع الأعضاء</option>'+st.members.filter(m=>st.uidOf(m.id)).map(m=>'<option value="'+esc(st.uidOf(m.id))+'">'+esc(m.name)+'</option>').join('');
+  set('sName',st.name);set('sAmt',defaultAmt());set('sHours',st.hours);set('sTie',st.tie);
+  set('sStart',st.start);
+  $('sOwnGrp').hidden=!owner;$('sAdmins').hidden=!owner;$('sLogins').hidden=!owner;$('sPush').hidden=!st.isAdmin||!!P;$('sSeen').hidden=!owner;$('sPushSw').hidden=!owner;if(owner&&S.pushOff===undefined)loadPushSw();if(owner&&!S.seenAt)loadSeen();
+  if(st.isAdmin){const opts='<option value="all">جميع الأعضاء</option>'+st.members.filter(m=>st.uidOf(m.id)).map(m=>'<option value="'+esc(st.uidOf(m.id))+'">'+esc(m.name)+'</option>').join('');
     if($('sPTo').dataset.k!==opts){const v=$('sPTo').value;$('sPTo').innerHTML=opts;$('sPTo').dataset.k=opts;if(v)$('sPTo').value=v}}
   if(owner){const lg=window.__fbLogins?.()||{};
     $('sLogList').innerHTML=st.members.map(m=>{const has=!!lg[m.id];return '<li><span class="nm">'+esc(m.name)+'<small>'+(has?'له رقم سري':'لا يستطيع الدخول بعد')+'</small></span><button '+(has?'':'class="pri" ')+'data-newpin="'+esc(m.id)+'">'+(has?'رقم جديد':'إنشاء رقم سري')+'</button></li>'}).join('');
@@ -1315,7 +1313,6 @@ $('apprList').onclick=e=>{const b=e.target.closest('button');if(!b)return;
     if(!reason){inp.placeholder='اكتب سبب الرفض أولاً';inp.focus();return}
     const t=(st.T.pending||[]).find(x=>x.uid===uid&&x.id===id);
     adminSet({['txok.'+uid+'.'+id]:{s:'no',reason}}).then(()=>{msg('رُفضت الدفعة.');if(t)pushNotify({id:'rj:'+uid+':'+id,to:uid,tag:'pay:'+id,body:'رُفضت دفعتك '+num(t.amt)+' ريال — '+reason})})}};$('txSave').onclick=saveTx;$('txCancel').onclick=()=>{$('txForm').hidden=true};
-$('sMonPrev').onclick=()=>{S.month=addM(S.month,-1);render()};$('sMonNext').onclick=()=>{S.month=addM(S.month,1);render()};
 $('sStartSave').onclick=()=>{const v=$('sStart').value;if(/^\d{4}-\d{2}$/.test(v))adminSet({'set.start':v}).then(()=>msg('تم الحفظ.'))};
 $('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(b){S.sel=b.dataset.d;render()}};
 $('dBody').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -1358,8 +1355,6 @@ $('mList').onclick=e=>{
 $('sNameSave').onclick=()=>{const v=$('sName').value.trim().slice(0,40);adminSet({'set.name':v||null}).then(()=>msg('تم الحفظ.'))};
 $('sAmtSave').onclick=()=>{const v=$('sAmt').value;if(v!==''&&Number(v)>=0)adminSet({'cfg.amount':Number(v)}).then(()=>msg('تم حفظ المبلغ.'))};
 $('sAmtDel').onclick=()=>{adminSet({'cfg.amount':null}).then(()=>msg('حُذف المبلغ الافتراضي.'))};
-$('sMonSave').onclick=()=>{const v=$('sMon').value;if(v!==''&&Number(v)>=0)adminSet({['cfg.month.'+S.month]:Number(v)}).then(()=>msg('تم حفظ مبلغ '+fmtM(S.month)+'.'))};
-$('sMonDel').onclick=()=>{adminSet({['cfg.month.'+S.month]:null}).then(()=>msg('عاد '+fmtM(S.month)+' للمبلغ الافتراضي.'))};
 $('sHoursSave').onclick=()=>{const n=Math.round(Number($('sHours').value));if(n>=1&&n<=72)adminSet({'set.hours':n}).then(()=>msg('تم الحفظ.'));else msg('المهلة بين 1 و72 ساعة.')};
 $('sTieSave').onclick=()=>{adminSet({'set.tie':$('sTie').value}).then(()=>msg('تم الحفظ.'))};
 $('sAdd').onclick=()=>{const v=$('sNew').value.trim();if(!v)return;adminSet({members:[...st.members,{id:'m'+Date.now().toString(36),name:v}]}).then(()=>{$('sNew').value=''})};
@@ -1403,9 +1398,9 @@ async function connect(){
     db.collection('u').onSnapshot(s=>{const n={};s.docs.forEach(d=>n[d.id]={...d.data()});U=n;LOADED.add('u');S.dataAt=Date.now();if(owner||st?.isAdmin)loadNames();done('u')},err);
   }catch(e){clearTimeout(timer);msg('حدث خطأ: '+(e?.message||''))}
 }
-/* ---------- owner: notifications to members ---------- */
+/* ---------- owner and admins: notifications to members (the test button stays with the owner) ---------- */
 $('sPSend').onclick=async()=>{
-  if(!owner)return;const msg=$('sPMsg').value.trim(),to=$('sPTo').value||'all',res=$('sPRes');
+  if(!st.isAdmin||P)return;const msg=$('sPMsg').value.trim(),to=$('sPTo').value||'all',res=$('sPRes');
   if(!msg){res.textContent='اكتب نص الرسالة أولاً.';return}
   $('sPSend').disabled=true;res.textContent='جارٍ الإرسال…';
   const r=await pushNotify({id:'own:'+me+':'+Date.now(),to,self:to==='all',tag:'own:'+Date.now(),body:msg});
@@ -1413,7 +1408,7 @@ $('sPSend').onclick=async()=>{
   if(r?.ok){res.textContent='✓ أُرسل. عدد الأجهزة التي وصلها: '+(r.sent||0)+(r.total>(r.sent||0)?' (تعذّر '+(r.total-r.sent)+')':'')+'.';$('sPMsg').value=''}
   else res.textContent='تعذّر الإرسال، حاول لاحقاً.';
 };
-$('sPTest').onclick=()=>{if(!owner)return;$('sPMsg').value='هذا إشعار تجريبي من تطبيق '+st.name+'، إذا وصلك فالإشعارات تعمل عندك ✓';$('sPSend').click()};
+$('sPTest').onclick=()=>{if(!st.isAdmin||P)return;$('sPMsg').value='هذا إشعار تجريبي من تطبيق '+st.name+'، إذا وصلك فالإشعارات تعمل عندك ✓';$('sPSend').click()};
 
 /* ---------- admins: export the shown month in the statement's own design (one long page) ---------- */
 const XC={bg:'#fbf8f2',band:'#d9c8a3',card:'#f2ebdf',row:'#f6f0e5',ink:'#2a241e',mute:'#867b6e',rule:'#c8b48a',hair:'#e9e0cf',green:'#3e6a49',red:'#b0432c',gold:'#e3b04f',dark:'#2b2622',brown:'#7a4a2a'};
