@@ -988,7 +988,9 @@ async function disablePush(){
 async function pushNotify(ev){
   if(P)return;
   try{const tok=await window.__fbToken?.();if(!tok)return;
-    const r=await fetch(API+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({title:st.name,url:APP,...ev})});
+    const send=()=>fetch(API+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({title:st.name,url:APP,...ev})});
+    let r=null;try{r=await send()}catch{}
+    if(!r||r.status>=500){await new Promise(f=>setTimeout(f,4000));try{r=await send()}catch{return null}}
     return await r.json()}catch{return null}
 }
 function pushPanel(){
@@ -1147,6 +1149,8 @@ async function saveTx(){
   else if(self)p=run(()=>putUser(me,{tx:{...(U[me]?.tx||{}),[id]:{type,amt,note,date,at:Date.now(),...(proof?{proof}:{})}}})).then(render);
   else p=adminSet({['tx.'+mid+'.'+id]:{type,amt,note,date,...(proof?{proof}:{})}});
   // a member's own entry waits for approval: tell the owner and the admins so it does not sit unnoticed
+  if(!self&&type!=='exp'){const u=st.uidOf(mid);if(u&&u!==me)p=p.then(()=>{pushNotify({id:'rec:'+mid+':'+id,to:u,tag:'pay:'+id,
+    body:({qatta:'سُجّلت باسمك دفعة قطة',bill:'سُجّل باسمك مصروف',out:'سُجّل لك تحويل من حساب الاستراحة',open:'سُجّل في حسابك رصيد سابق'}[type]||'سُجّلت باسمك حركة')+' بمبلغ '+num(amt)+' ريال'+(note?' ('+note+')':'')})})}
   if(self)p=p.then(()=>{pushNotify({id:'pend:'+me+':'+id,to:'admins',except:[me],tag:'pend:'+id,
     body:nameOf(mid)+' أضاف '+(type==='bill'?'مصروف':'دفعة قطة')+' بمبلغ '+num(amt)+' ريال'+(note?' ('+note+')':'')+' — بانتظار اعتمادك'})});
   p.then(()=>{btn.disabled=false;btn.textContent='حفظ';$('txForm').hidden=true;msg(self?'أُرسلت ('+num(amt)+' ريال) للمشرف، وتظهر في رصيدك بعد اعتمادها.':'تمت إضافة '+num(amt)+' ريال.')}).catch(()=>{btn.disabled=false;btn.textContent='حفظ'});
