@@ -1,7 +1,7 @@
 /* Firebase layer: sign-in by name + 6-digit code, and the same small db/user/assets API the app uses */
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updatePassword}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,doc,collection,onSnapshot,setDoc,getDoc,getDocs,addDoc,query,orderBy,limit,arrayUnion,arrayRemove}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import{initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,doc,collection,onSnapshot,setDoc,getDoc,getDocFromServer,getDocs,addDoc,query,orderBy,limit,arrayUnion,arrayRemove}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import{FIREBASE_CONFIG}from'./config.js';
 
 window.__fbStage='sdk'; // the Firebase libraries loaded
@@ -50,6 +50,7 @@ function fillLogin(){
   const list=(pub.list||[]).filter(m=>pub.login?.[m.id]);
   sel.innerHTML='<option value="">اختر اسمك</option>'+list.map(m=>'<option value="'+m.id.replace(/"/g,'')+'">'+m.name.replace(/</g,'&lt;')+'</option>').join('');
   sel.value=list.some(m=>m.id===cur)?cur:'';
+  try{if(localStorage.getItem('estraha.stale')){localStorage.removeItem('estraha.stale');$('lgErr').textContent='تغيّر رقمك السري، ادخل بالرقم الجديد الذي وصلك.';$('lgErr').hidden=false}}catch{}
 }
 $('lgForm').onsubmit=async e=>{
   e.preventDefault();const mid=$('lgWho').value,pin=$('lgPin').value.trim();
@@ -128,7 +129,24 @@ onAuthStateChanged(auth,async u=>{
   try{const o=await getDoc(doc(fs,'admin/owner'));ownerUid=o.exists()?o.data().uid:null}catch{ownerUid=null}
   window.__fbResolve(n=>n==='db'?db:n==='user'?user:n==='assets'?assets:null);
   logVisit(u.uid);
+  checkAccess(u);
 });
+/* an account replaced by a new code (old one taken off the members list) signs out by itself, so no phone stays stuck on it.
+   Only on a clear answer from the server: the owner exists, and this account is neither the owner nor on the list.
+   No connection, a cached copy or any error: nothing happens. */
+let accessAt=0;
+async function checkAccess(u){
+  if(!u||Date.now()-accessAt<5*60e3)return;accessAt=Date.now();
+  try{
+    const [o,a]=await Promise.all([getDocFromServer(doc(fs,'admin/owner')),getDocFromServer(doc(fs,'admin/access'))]);
+    if(!o.exists()||!a.exists())return;
+    const uids=a.data().uids;if(!Array.isArray(uids)||!uids.length)return;
+    if(u.uid===o.data().uid||uids.includes(u.uid))return;
+    if(auth.currentUser?.uid!==u.uid)return;
+    try{localStorage.setItem('estraha.stale','1')}catch{}
+    await signOut(auth);location.reload();
+  }catch{}
+}
 /* an app kept open in the background (home-screen icon) comes back without reloading: count that as an open too */
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth.currentUser)logVisit(auth.currentUser.uid)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth.currentUser){logVisit(auth.currentUser.uid);checkAccess(auth.currentUser)}});
 addEventListener('pageshow',e=>{if(e.persisted&&auth.currentUser)logVisit(auth.currentUser.uid)});
