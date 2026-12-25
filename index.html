@@ -814,7 +814,7 @@ function render(){
   $('tabS').hidden=!st.isAdmin;$('tabP').hidden=!st.myMid;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderD();renderM();renderS();renderBell(days);fillProofs();announceDecisions();{const sig=(dwAt(today)?.week||'')+(st.g('dwc.'+(dwAt(today)?.c??0))?.at||'')+JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]));if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
+  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderD();renderM();renderS();renderBell(days);fillProofs();announceDecisions();{const sig=(dwAt(today)?.week||'')+(st.g('dwc.'+(dwAt(today)?.c??0))?.at||'')+JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]))+((st.T&&st.T.pending)||[]).map(x=>x.uid+':'+x.id).join(',');if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
 }
 function renderWho(){
   const w=$('who');
@@ -1146,6 +1146,9 @@ async function saveTx(){
   if(type==='exp'){if(!adm)return;p=adminSet({['exp.'+id]:{amt,note,date,...(proof?{proof}:{})}})}
   else if(self)p=run(()=>putUser(me,{tx:{...(U[me]?.tx||{}),[id]:{type,amt,note,date,at:Date.now(),...(proof?{proof}:{})}}})).then(render);
   else p=adminSet({['tx.'+mid+'.'+id]:{type,amt,note,date,...(proof?{proof}:{})}});
+  // a member's own entry waits for approval: tell the owner and the admins so it does not sit unnoticed
+  if(self)p=p.then(()=>{pushNotify({id:'pend:'+me+':'+id,to:'admins',except:[me],tag:'pend:'+id,
+    body:nameOf(mid)+' أضاف '+(type==='bill'?'مصروف':'دفعة قطة')+' بمبلغ '+num(amt)+' ريال'+(note?' ('+note+')':'')+' — بانتظار اعتمادك'})});
   p.then(()=>{btn.disabled=false;btn.textContent='حفظ';$('txForm').hidden=true;msg(self?'أُرسلت ('+num(amt)+' ريال) للمشرف، وتظهر في رصيدك بعد اعتمادها.':'تمت إضافة '+num(amt)+' ريال.')}).catch(()=>{btn.disabled=false;btn.textContent='حفظ'});
 }
 async function shrink(file){
