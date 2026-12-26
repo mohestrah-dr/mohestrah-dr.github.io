@@ -812,7 +812,7 @@ function render(){
   $('tabS').hidden=!st.isAdmin;$('tabP').hidden=!st.myMid;
   $('appName').textContent=st.name;document.title=st.name;
   const days=bookings();
-  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderD();renderM();renderS();renderBell(days);fillProofs();announceDecisions();{const sig=(dwAt(today)?.week||'')+(st.g('dwc.'+(dwAt(today)?.c??0))?.at||'')+JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]))+((st.T&&st.T.pending)||[]).map(x=>x.uid+':'+x.id).join(',');if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
+  renderWho();renderHead(days);renderQ();renderP();renderB(days);renderD();renderM();renderS();renderBell(days);fillProofs();announceDecisions();{const sig=(dwAt(today)?.week||'')+(st.g('dwc.'+(dwAt(today)?.c??0))?.at||'')+JSON.stringify(Object.keys(days).filter(d=>d>=today).map(d=>[d,days[d].active?.s,days[d].active?.mid]))+'|p2|'+((st.T&&st.T.pending)||[]).map(x=>x.uid+':'+x.id).join(',');if(ready&&me&&sig!==S.syncSig){S.syncSig=sig;clearTimeout(S.syncT);S.syncT=setTimeout(syncServer,1500)}}if(S.fxFor!==S.sel){S.fxFor=S.sel;loadFx(S.sel)}renderEv(S.sel);
 }
 function renderWho(){
   const w=$('who');
