@@ -180,6 +180,12 @@ label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16p
 .chips button{flex:none;min-height:40px;border-radius:999px;padding:6px 14px;background:var(--soft);font-size:15px}.chips button.on{background:#8a6a43;color:#fff;border-color:#8a6a43}
 .txfile{margin:4px 0;justify-content:center;width:100%}
 #addQ{width:50%;min-width:170px;min-height:44px;font-size:15px;padding:6px 14px}#addQ .chev{display:inline-block;transition:transform .2s;margin-inline-start:6px}#addQ.open .chev{transform:rotate(180deg)}
+#txForm .txap{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 0;padding:12px 14px;border-radius:16px;background:var(--bg);border:1px solid var(--line);cursor:pointer;font-size:15px}
+#txForm .txap[hidden]{display:none}#txForm .txap input{position:absolute;opacity:0;width:1px;height:1px}
+#txForm .txap i{position:relative;flex:none;width:50px;height:30px;border-radius:999px;background:#c9bfb2;transition:background .2s}
+#txForm .txap i::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .2s}
+#txForm .txap input:checked+i{background:#8a6a43}#txForm .txap input:checked+i::after{transform:translateX(-20px)}
+#txForm .txap input:focus-visible+i{outline:2px solid #8a6a43;outline-offset:2px}
 #txSave{min-height:54px;border-radius:16px;font-size:17px}
 .dwdays{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.dwdays label{display:flex;align-items:center;gap:6px;font-size:15px}.dwdays input{width:auto;min-height:auto}.dwc .dwh{display:block}.dwc .dwh .dwl{display:block;margin-bottom:4px}.dwsub{display:block;line-height:1.6}.pdw>div>span{display:block;margin-top:3px}.pdw>div>b{display:block}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
 #mBody .dwrow{margin-bottom:6px}
@@ -288,6 +294,7 @@ b.dim{color:var(--mute);font-weight:500}
     <div class="txk"><button type="button" data-txk="bill">مصروف</button><button type="button" data-txk="qatta">قطة / إيداع</button></div>
     <div class="txk txadm"><button type="button" data-txk="out">تحويل من حساب الاستراحة</button><button type="button" data-txk="open">رصيد سابق</button></div>
     <div class="txr"><input id="txAmt" type="number" inputmode="decimal" min="1" step="any" placeholder="المبلغ" aria-label="المبلغ"><select id="txWho" aria-label="مين دفع؟"></select></div>
+    <label class="txap" hidden><span>طلب اعتماد من مشرف آخر</span><input type="checkbox" id="txAsk" role="switch"><i aria-hidden="true"></i></label>
     <input id="txNote" maxlength="80" placeholder="السبب" aria-label="السبب">
     <div class="chips" id="txChips"></div>
     <label class="btn txfile">📎 إرفاق ملف (اختياري)<input id="txFile" type="file" accept="image/*" hidden></label>
@@ -1100,7 +1107,7 @@ const BOX='__box';
 /* one form for every kind of entry: members log an expense or a payment; admins also choose who paid and the admin-only kinds */
 function openTx(type,mid){
   if(!st.myMid&&!st.isAdmin)return;
-  const k=type==='exp'?'bill':(CHIPS[type]?type:'bill');S.txk=k;S.txMid=type==='exp'?BOX:(mid||'');
+  const k=type==='exp'?'bill':(CHIPS[type]?type:'bill');S.txk=k;S.txAppr='direct';S.txMid=type==='exp'?BOX:(mid||'');
   $('txAmt').value=k==='qatta'?(dueOf(mk(new Date()))||''):'';$('txNote').value='';
   $('txDate').value=today;$('txErr').hidden=true;$('txFile').value='';$('txPrev').hidden=true;$('txPrev').removeAttribute('src');
   $('txForm').hidden=false;syncTx();
@@ -1119,8 +1126,11 @@ function syncTx(){
   $('txNote').placeholder=k==='qatta'?'الوصف (اختياري)':'السبب';
   const cur=$('txNote').value;
   $('txChips').innerHTML=(CHIPS[k]||[]).map(c=>'<button type="button" class="'+(c===cur?'on':'')+'" data-chip="'+esc(c)+'">'+esc(c)+'</button>').join('');
-  const self=!adm||sel.value===st.myMid;
-  $('txHint').textContent=(k==='bill'||k==='qatta')&&self?'تُرسل للمشرف، وتُحتسب في رصيدك بعد اعتمادها. الإرفاق اختياري.':'';
+  const own=adm&&(k==='bill'||k==='qatta')&&sel.value===st.myMid;
+  document.querySelector('.txap').hidden=!own;
+  $('txAsk').checked=S.txAppr==='ask';
+  const self=!adm||(own&&S.txAppr==='ask');
+  $('txHint').textContent=(k==='bill'||k==='qatta')&&self?(adm?'تُرسل لبقية المشرفين للاعتماد، وتُحتسب في رصيدك بعد اعتمادها.':'تُرسل للمشرف، وتُحتسب في رصيدك بعد اعتمادها. الإرفاق اختياري.'):own?'تُعتمد مباشرة وتدخل في رصيدك الآن.':'';
 }
 async function saveTx(){
   const k=S.txk||'bill',adm=st.isAdmin&&!P,who=adm?$('txWho').value:st.myMid;
@@ -1135,7 +1145,7 @@ async function saveTx(){
   if(P==='new')return msg('هذه معاينة، لا يُحفظ شيء.');
   const type=k==='bill'&&who===BOX?'exp':k,mid=type==='exp'?null:who;
   const id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  const self=(type==='qatta'||type==='bill')&&mid===st.myMid,file=$('txFile').files[0];
+  const self=(type==='qatta'||type==='bill')&&mid===st.myMid&&(!adm||S.txAppr==='ask'),file=$('txFile').files[0];
   if(type!=='exp'&&!mid)return;
   const btn=$('txSave');btn.disabled=true;btn.textContent=file?'جارٍ رفع الملف…':'جارٍ الحفظ…';
   let proof=null;
@@ -1297,7 +1307,7 @@ $('qPrev').onclick=()=>{S.month=addM(S.month,-1);S.open=null;render()};$('qNext'
 $('addQ').onclick=()=>{if(!$('txForm').hidden){$('txForm').hidden=true;syncAddQ();return}openTx('bill')};
 function syncAddQ(){const o=!$('txForm').hidden,b=$('addQ');b.classList.toggle('open',o);b.setAttribute('aria-expanded',o)}
 new MutationObserver(syncAddQ).observe($('txForm'),{attributes:true,attributeFilter:['hidden']});
-$('txWho').onchange=syncTx;
+$('txWho').onchange=syncTx;$('txAsk').onchange=()=>{S.txAppr=$('txAsk').checked?'ask':'direct';syncTx()};
 $('txForm').addEventListener('click',e=>{const k=e.target.closest('[data-txk]');if(k){S.txk=k.dataset.txk;if(S.txk==='qatta'&&!$('txAmt').value)$('txAmt').value=dueOf(mk(new Date()))||'';syncTx();return}
   const c=e.target.closest('[data-chip]');if(c){$('txNote').value=c.dataset.chip;syncTx()}});
 $('txNote').addEventListener('input',()=>document.querySelectorAll('#txChips button').forEach(b=>b.classList.toggle('on',b.dataset.chip===$('txNote').value.trim())));
