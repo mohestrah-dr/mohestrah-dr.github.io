@@ -1200,7 +1200,7 @@ function renderB(days){
   $('cal').innerHTML=h;
   const k=S.sel,body=$('dBody');
   $('dForm').hidden=true;$('dVote').hidden=true;S.vkey=null;
-  if(!k){$('dTitle').textContent='اختر يوماً من التقويم';body.innerHTML='<p class="amt">الأيام الملوّنة محجوزة، والمحاطة بإطار طلبات بانتظار التصويت، والداكنة حجوزاتك.</p>'}
+  if(!k){$('dTitle').textContent='اختر يوماً من التقويم';body.innerHTML='<p class="amt">'+(novoteOn()?'الأيام الملوّنة محجوزة، والداكنة حجوزاتك.':'الأيام الملوّنة محجوزة، والمحاطة بإطار طلبات بانتظار التصويت، والداكنة حجوزاتك.')+'</p>'}
   else{
     $('dTitle').textContent=fmtD(k);
     const list=days[k]||[],b=list.active;let t='';
@@ -1223,7 +1223,7 @@ function renderB(days){
     }else if(k<today){t='<p class="amt">يوم مضى.</p>'}
     else if(!me){t='<p class="amt">سجّل الدخول لتحجز.</p>'}
     else if(!st.myMid){t='<p class="amt">انتظر الموافقة على ربط اسمك لتتمكن من الحجز.</p>'}
-    else{t='<p>اليوم متاح. بعد طلبك يصوّت بقية الأعضاء عليه.</p>';$('dForm').hidden=false}
+    else{t=novoteOn()?'<p>اليوم متاح.</p>':'<p>اليوم متاح. بعد طلبك يصوّت بقية الأعضاء عليه.</p>';$('dBook').textContent=novoteOn()?'احجز هذا اليوم':'اطلب حجز هذا اليوم';$('dForm').hidden=false}
     const old=list.filter(r=>r.s==='no'||r.s==='cancel');
     if(old.length)t+='<h5>طلبات سابقة لهذا اليوم</h5>'+old.map(r=>'<p class="amt"><b>'+esc(nameOf(r.mid))+'</b> — '+(r.s==='cancel'?'ألغاه مشرف':r.forced?'رفضه مشرف':'رُفض: '+r.y+' موافق · '+r.n+' رافض')+'</p>'+voteList(r,true)
       +((me&&r.mid===st.myMid)||st.isAdmin?'<div class="row">'+(me&&r.mid===st.myMid?'<button data-un="'+esc(r.uid)+'">حذف من السجل</button>':'')+(st.isAdmin&&r.forced?'<button data-dec="|'+esc(r.key)+'">التراجع عن قرار المشرف</button>':'')+'</div>':'')).join('');
