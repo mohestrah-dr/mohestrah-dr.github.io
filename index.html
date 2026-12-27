@@ -520,7 +520,7 @@ function compute(){
   const isAdmin=!P&&(owner||(!!me&&adminUids.has(me)));
   st={L,g,members,uidOf,myMid,req,rejected,isAdmin,
     hours:Math.min(Math.max(Number(g('set.hours')?.v)||8,1),72),
-    tie:g('set.tie')?.v==='no'?'no':'ok',novote:Array.isArray(g('set.novote')?.v)?g('set.novote').v.filter(p=>Array.isArray(p)&&p[0]>0):[],lat,start:/^\d{4}-\d{2}$/.test(g('set.start')?.v||'')?g('set.start').v:'2026-12',
+    tie:g('set.tie')?.v==='no'?'no':'ok',novote:Array.isArray(g('set.novote')?.v)?g('set.novote').v.filter(p=>p&&p.s>0):[],lat,start:/^\d{4}-\d{2}$/.test(g('set.start')?.v||'')?g('set.start').v:'2026-12',
     name:g('set.name')?.v||'الاستراحة'};
   return st;
 }
@@ -529,8 +529,8 @@ function monthOverride(month){const m=st.g('cfg.month.'+month);return m&&m.v!=nu
 function defaultAmt(){const a=st.g('cfg.amount');if(a)return a.v==null||a.v===''?null:Number(a.v);return base.cfg.amount??null}
 function dueOf(month){return monthOverride(month)??defaultAmt()}
 
-const novoteOn=()=>{const p=st.novote[st.novote.length-1];return !!p&&!p[1]};
-const novoteAt=t=>st.novote.some(p=>t>=p[0]&&(!p[1]||t<p[1]));
+const novoteOn=()=>{const p=st.novote[st.novote.length-1];return !!p&&!p.e};
+const novoteAt=t=>st.novote.some(p=>t>=p.s&&(!p.e||t<p.e));
 /* voting: everyone but the booker votes; T of N decides early, otherwise after the set hours
    the majority of votes cast decides (the tie rule is a setting); an admin decision overrides */
 function judge(r){
@@ -1378,7 +1378,7 @@ $('sAmtSave').onclick=()=>{const v=$('sAmt').value;if(v!==''&&Number(v)>=0)admin
 $('sAmtDel').onclick=()=>{adminSet({'cfg.amount':null}).then(()=>msg('حُذف المبلغ الافتراضي.'))};
 $('sHoursSave').onclick=()=>{const n=Math.round(Number($('sHours').value));if(n>=1&&n<=72)adminSet({'set.hours':n}).then(()=>msg('تم الحفظ.'));else msg('المهلة بين 1 و72 ساعة.')};
 $('sNoVote').onchange=()=>{const on=$('sNoVote').checked;if(on===novoteOn())return;
-  const p=st.novote.map(x=>x.slice()).slice(-50),t=Date.now();if(on)p.push([t,0]);else if(p.length)p[p.length-1][1]=t;
+  const p=st.novote.map(x=>({s:x.s,e:x.e||0})).slice(-50),t=Date.now();if(on)p.push({s:t,e:0});else if(p.length)p[p.length-1].e=t;
   adminSet({'set.novote':p}).then(()=>msg(on?'تم: أي حجز جديد يتأكد مباشرة دون تصويت.':'تم: عاد التصويت للحجوزات الجديدة.'))};
 $('sTieSave').onclick=()=>{adminSet({'set.tie':$('sTie').value}).then(()=>msg('تم الحفظ.'))};
 $('sAdd').onclick=()=>{const v=$('sNew').value.trim();if(!v)return;adminSet({members:[...st.members,{id:'m'+Date.now().toString(36),name:v}]}).then(()=>{$('sNew').value=''})};
