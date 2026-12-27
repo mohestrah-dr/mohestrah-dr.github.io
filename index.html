@@ -186,6 +186,12 @@ label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16p
 #txForm .txap i::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .2s}
 #txForm .txap input:checked+i{background:#8a6a43}#txForm .txap input:checked+i::after{transform:translateX(-20px)}
 #txForm .txap input:focus-visible+i{outline:2px solid #8a6a43;outline-offset:2px}
+.card .swl{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0 0;padding:12px 14px;border-radius:16px;background:var(--bg);border:1px solid var(--line);cursor:pointer;font-size:15px}
+.card .swl[hidden]{display:none}.card .swl input{position:absolute;opacity:0;width:1px;height:1px}
+.card .swl i{position:relative;flex:none;width:50px;height:30px;border-radius:999px;background:#c9bfb2;transition:background .2s}
+.card .swl i::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.25);transition:transform .2s}
+.card .swl input:checked+i{background:#8a6a43}.card .swl input:checked+i::after{transform:translateX(-20px)}
+.card .swl input:focus-visible+i{outline:2px solid #8a6a43;outline-offset:2px}
 #txSave{min-height:54px;border-radius:16px;font-size:17px}
 .dwdays{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.dwdays label{display:flex;align-items:center;gap:6px;font-size:15px}.dwdays input{width:auto;min-height:auto}.dwc .dwh{display:block}.dwc .dwh .dwl{display:block;margin-bottom:4px}.dwsub{display:block;line-height:1.6}.pdw>div>span{display:block;margin-top:3px}.pdw>div>b{display:block}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
 #mBody .dwrow{margin-bottom:6px}
@@ -451,6 +457,7 @@ b.dim{color:var(--mute);font-weight:500}
   </div>
   <div class="card">
     <h4>التصويت على الحجوزات</h4>
+    <label class="swl"><span>موافقة فورية بدون تصويت<small class="amt" style="display:block;font-weight:400;margin-top:2px">أي حجز جديد يتأكد مباشرة دون تصويت</small></span><input type="checkbox" id="sNoVote" role="switch"><i aria-hidden="true"></i></label>
     <label for="sHours">مهلة التصويت (بالساعات)</label>
     <div class="row"><input id="sHours" type="number" inputmode="numeric" min="1" max="72"><button class="pri" id="sHoursSave">حفظ</button></div>
     <label for="sTie">بعد انتهاء المهلة، عند التعادل أو عدم التصويت</label>
@@ -513,7 +520,7 @@ function compute(){
   const isAdmin=!P&&(owner||(!!me&&adminUids.has(me)));
   st={L,g,members,uidOf,myMid,req,rejected,isAdmin,
     hours:Math.min(Math.max(Number(g('set.hours')?.v)||8,1),72),
-    tie:g('set.tie')?.v==='no'?'no':'ok',lat,start:/^\d{4}-\d{2}$/.test(g('set.start')?.v||'')?g('set.start').v:'2026-12',
+    tie:g('set.tie')?.v==='no'?'no':'ok',novote:Array.isArray(g('set.novote')?.v)?g('set.novote').v.filter(p=>Array.isArray(p)&&p[0]>0):[],lat,start:/^\d{4}-\d{2}$/.test(g('set.start')?.v||'')?g('set.start').v:'2026-12',
     name:g('set.name')?.v||'الاستراحة'};
   return st;
 }
@@ -522,6 +529,8 @@ function monthOverride(month){const m=st.g('cfg.month.'+month);return m&&m.v!=nu
 function defaultAmt(){const a=st.g('cfg.amount');if(a)return a.v==null||a.v===''?null:Number(a.v);return base.cfg.amount??null}
 function dueOf(month){return monthOverride(month)??defaultAmt()}
 
+const novoteOn=()=>{const p=st.novote[st.novote.length-1];return !!p&&!p[1]};
+const novoteAt=t=>st.novote.some(p=>t>=p[0]&&(!p[1]||t<p[1]));
 /* voting: everyone but the booker votes; T of N decides early, otherwise after the set hours
    the majority of votes cast decides (the tie rule is a setting); an admin decision overrides */
 function judge(r){
@@ -531,9 +540,11 @@ function judge(r){
     if(v&&(v.v==='yes'||v.v==='no')&&(v.at||0)<=end)votes.push({mid:m.id,v:v.v,reason:v.reason||'',at:v.at});}
   const y=votes.filter(v=>v.v==='yes').length,n=votes.length-y;
   const d=st.g('dec.'+r.key);let s='pending',forced=false;
+  const instant=!(d&&d.v)&&novoteAt(r.at);
   if(d&&d.v){s=d.v;forced=true}
+  else if(instant)s='ok';
   else if(y>=T)s='ok';else if(n>=T)s='no';else if(Date.now()>=end)s=y>n?'ok':n>y?'no':st.tie;
-  return{votes,y,n,T,N,end,s,forced};
+  return{votes,y,n,T,N,end,s,forced,instant};
 }
 function bookings(){
   const days={};
@@ -1033,7 +1044,7 @@ function announceDecisions(){
     if(!S.ann){try{S.ann=JSON.parse(localStorage.getItem('estraha.ann')||'{}')}catch{S.ann={}}}
     const a=bookings(),b=bookings();
     for(const d in a)for(const r of a[d]){
-      if(r.s==='pending'||r.forced||d<today||S.ann[r.key])continue;
+      if(r.s==='pending'||r.forced||r.instant||d<today||S.ann[r.key])continue;
       if(r.y>=r.T||r.n>=r.T)continue;                       // early decision: announced by the deciding vote
       const r2=(b[d]||[]).find(x=>x.key===r.key);if(!r2||r2.s!==r.s)continue;
       if(Date.now()-r.end>6*3600e3||Date.now()<r.end)continue;
@@ -1252,7 +1263,7 @@ function renderS(){
   {const ds=dwDays(),k=JSON.stringify(ds);if($('sDwDays').dataset.k!==k){$('sDwDays').dataset.k=k;$('sDwDays').innerHTML=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'].map((n,i)=>'<label><input type="checkbox" value="'+i+'"'+(ds.includes(i)?' checked':'')+'> '+n+'</label>').join('')}}
   $('sWho').textContent=owner?'أنت مالك التطبيق.':'أنت مشرف.';
   const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v??''};
-  set('sName',st.name);set('sAmt',defaultAmt());set('sHours',st.hours);set('sTie',st.tie);
+  set('sName',st.name);set('sAmt',defaultAmt());set('sHours',st.hours);set('sTie',st.tie);$('sNoVote').checked=novoteOn();
   set('sStart',st.start);
   $('sOwnGrp').hidden=!owner;$('sAdmins').hidden=!owner;$('sLogins').hidden=!owner;$('sPush').hidden=!st.isAdmin||!!P;$('sSeen').hidden=!owner;$('sPushSw').hidden=!owner;if(owner&&S.pushOff===undefined)loadPushSw();if(owner&&!S.seenAt)loadSeen();
   if(st.isAdmin){const opts='<option value="all">جميع الأعضاء</option>'+st.members.filter(m=>st.uidOf(m.id)).map(m=>'<option value="'+esc(st.uidOf(m.id))+'">'+esc(m.name)+'</option>').join('');
@@ -1350,7 +1361,7 @@ $('dBook').onclick=()=>{const k=S.sel,note=$('dNote').value.trim().slice(0,80);i
   if(bookings()[k]?.active){msg('هذا اليوم عليه طلب أو حجز قائم.');return}
   const at=Date.now();
   run(()=>putUser(me,{books:{...(U[me]?.books||{}),[k]:{note,at}}})).then(()=>{$('dNote').value='';render();
-    pushNotify({id:'bk:'+k+'|'+st.myMid+'|'+at,to:'all',tag:'bk:'+k,body:nameOf(st.myMid)+' طلب حجز '+fmtD(k)+(note?' ('+note+')':'')+' — صوّت عليه'})})};
+    pushNotify({id:'bk:'+k+'|'+st.myMid+'|'+at,to:'all',tag:'bk:'+k,body:novoteAt(at)?nameOf(st.myMid)+' حجز الاستراحة يوم '+fmtD(k)+(note?' ('+note+')':''):nameOf(st.myMid)+' طلب حجز '+fmtD(k)+(note?' ('+note+')':'')+' — صوّت عليه'})})};
 $('mList').onclick=e=>{
   const c=e.target.closest('button');if(!c)return;
   if(c.dataset.claim){run(()=>putUser(me,{mid:c.dataset.claim,claimedAt:Date.now()})).then(render)}
@@ -1366,6 +1377,9 @@ $('sNameSave').onclick=()=>{const v=$('sName').value.trim().slice(0,40);adminSet
 $('sAmtSave').onclick=()=>{const v=$('sAmt').value;if(v!==''&&Number(v)>=0)adminSet({'cfg.amount':Number(v)}).then(()=>msg('تم حفظ المبلغ.'))};
 $('sAmtDel').onclick=()=>{adminSet({'cfg.amount':null}).then(()=>msg('حُذف المبلغ الافتراضي.'))};
 $('sHoursSave').onclick=()=>{const n=Math.round(Number($('sHours').value));if(n>=1&&n<=72)adminSet({'set.hours':n}).then(()=>msg('تم الحفظ.'));else msg('المهلة بين 1 و72 ساعة.')};
+$('sNoVote').onchange=()=>{const on=$('sNoVote').checked;if(on===novoteOn())return;
+  const p=st.novote.map(x=>x.slice()).slice(-50),t=Date.now();if(on)p.push([t,0]);else if(p.length)p[p.length-1][1]=t;
+  adminSet({'set.novote':p}).then(()=>msg(on?'تم: أي حجز جديد يتأكد مباشرة دون تصويت.':'تم: عاد التصويت للحجوزات الجديدة.'))};
 $('sTieSave').onclick=()=>{adminSet({'set.tie':$('sTie').value}).then(()=>msg('تم الحفظ.'))};
 $('sAdd').onclick=()=>{const v=$('sNew').value.trim();if(!v)return;adminSet({members:[...st.members,{id:'m'+Date.now().toString(36),name:v}]}).then(()=>{$('sNew').value=''})};
 $('sLogList').onclick=async e=>{const b=e.target.closest('[data-newpin]');if(!b||!owner)return;const mid=b.dataset.newpin;
