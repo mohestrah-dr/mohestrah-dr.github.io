@@ -193,6 +193,7 @@ label.btn{display:inline-flex;align-items:center;min-height:44px;padding:8px 16p
 .card .swl input:checked+i{background:#8a6a43}.card .swl input:checked+i::after{transform:translateX(-20px)}
 .card .swl input:focus-visible+i{outline:2px solid #8a6a43;outline-offset:2px}
 #txSave{min-height:54px;border-radius:16px;font-size:17px}
+.dwsel{margin:0 0 14px}.dwsel select{width:100%}
 .dwdays{display:flex;flex-wrap:wrap;gap:8px 16px;margin:8px 0}.dwdays label{display:flex;align-items:center;gap:6px;font-size:15px}.dwdays input{width:auto;min-height:auto}.dwc .dwh{display:block}.dwc .dwh .dwl{display:block;margin-bottom:4px}.dwsub{display:block;line-height:1.6}.pdw>div>span{display:block;margin-top:3px}.pdw>div>b{display:block}.dwmap{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;align-items:center;margin:6px 0}.dwmap span{font-size:14px}@media(max-width:380px){.dwt{font-size:11.5px}.dwt th,.dwt td{padding:7px 1px}}.dwt tr[data-dwrow]{cursor:pointer}.dwt tr[data-dwrow]:active td{background:rgba(169,118,75,.2)}.dwgo{color:#fff;background:#a9764b;border-radius:8px;padding:2px 8px;font-weight:700;font-size:12.5px}
 #mBody .dwrow{margin-bottom:6px}
 @media(max-width:520px){nav .wrap{gap:0}nav button{flex:1 0 auto;padding-inline:5px;font-size:12.5px}}
@@ -693,15 +694,20 @@ function renderD(){
   if(st.isAdmin&&!P){const rq=dwReqs().filter(r=>r.s==='pending');for(const r of rq){const n=dwAt(addDays(r.wk,7)),to=n&&n.c===r.x.c?'وتنتقل إلى '+esc(nameOf(n.chef)):'وتكون دوريته الأسبوع القادم';h+='<div class="alertb"><span>'+esc(nameOf(r.x.chef))+' طلب تأجيل دوريته ('+fmtDay(r.wk)+')، '+to+'.</span><span class="row" style="margin:0"><button class="pri" data-dwacc="'+r.wk+'">موافقة</button><button data-dwrej="'+r.wk+'">رفض</button></span></div>'}}
   h+=show?dwCard(show):'<div class="card"><p class="warn">تعذّر بناء جدول الدورة القادمة.</p></div>';
   // the table of the current round (and the next one once this round is near its end)
-  const rounds=[show&&show.c!==cur.c?show.round:cur.round];
-  for(const r of rounds){
+  const now=show&&show.c!==cur.c?show.round:cur.round;
+  const all=now.c>0?dwRounds(st.members,dwStored,now.start-1).filter(r=>r.c<now.c).concat([now]):[now];
+  const pick=S.dwView!=null&&S.dwView<now.c?all.find(r=>r.c===S.dwView):null;
+  if(all.length>1)h='<div class="dwsel"><select id="dwSel" aria-label="اختر الدورة">'+all.slice().reverse().map(r=>'<option value="'+r.c+'"'+((pick?pick.c:now.c)===r.c?' selected':'')+'>الدورة '+(r.c+1)+(r.c===now.c?' (الحالية)':'')+'</option>').join('')+'</select></div>'+h;
+  const rounds=[now];
+  const tbl=r=>{let h='';
     h+='<div class="card"><h4>جدول الدورة '+(r.c+1)+'</h4><div class="tbl"><table class="dwt"><thead><tr><th>#</th><th>الأسبوع</th><th>المعزّب</th><th>المساعد</th><th>الحالة</th><th>التقييم</th></tr></thead><tbody>';
     r.chefs.forEach((c,i)=>{const wk=dwKey(dwDay(DW1)+(r.start+i)*7*864e5),x=dwAt(wk),p=x&&dwPlan(x),rs=x?dwRatings(x):[],avg=dwAvg(rs),open=wk<=today;
       const stt=dwSkipped(x)?'مؤجلة':x.end<today||(x.week<=today&&dwDone(x))?'✓':show&&wk===show.week?'<span class="dwnow">القادمة</span>':p?dmN(p.date):'—';
       const mine=U[me]?.dwr?.[wk]?.v,rate=avg?'⭐ '+avg:(open&&x&&dwCanRate(x)&&!mine?'<span class="dwgo">قيّم</span>':'—');
       h+='<tr'+(show&&wk===show.week?' class="cur"':'')+(open?' data-dwrow="'+wk+'" tabindex="0"':'')+'><td>'+(i+1)+'</td><td>'+dmN(wk)+'</td><td>'+esc(dwShort(c))+'</td><td>'+esc(dwShort(r.asst[i]))+'</td><td>'+stt+'</td><td>'+rate+'</td></tr>'});
     h+='</tbody></table></div><p class="amt">اضغط على أي عزيمة في الجدول لتقييمها أو لإضافة صورها.</p>'+(r.c>0?'<p class="amt">رُتّبت هذه الدورة عشوائياً: كل عضو بدور ومساعد مختلفين عن الدورة السابقة.</p>':'')+'</div>';
-  }
+    return h};
+  if(pick){h=h.slice(0,h.indexOf('</select></div>')+15)+tbl(pick)}else for(const r of rounds)h+=tbl(r);
   el.innerHTML=h;fillProofs();
   // an admin's app saves a new round the first time it is shown, so it never changes afterwards
   if(st.isAdmin&&!P&&allIn())for(const r of rounds)if(r.c>0&&!dwStored(r.c)&&!S['dwsave'+r.c]){S['dwsave'+r.c]=1;adminSet({['dwc.'+r.c]:{chefs:r.chefs,asst:r.asst}}).catch(()=>{S['dwsave'+r.c]=0})}
@@ -1318,7 +1324,8 @@ $('qPrev').onclick=()=>{S.month=addM(S.month,-1);S.open=null;render()};$('qNext'
 $('addQ').onclick=()=>{if(!$('txForm').hidden){$('txForm').hidden=true;syncAddQ();return}openTx('bill')};
 function syncAddQ(){const o=!$('txForm').hidden,b=$('addQ');b.classList.toggle('open',o);b.setAttribute('aria-expanded',o)}
 new MutationObserver(syncAddQ).observe($('txForm'),{attributes:true,attributeFilter:['hidden']});
-$('txWho').onchange=syncTx;$('txAsk').onchange=()=>{S.txAppr=$('txAsk').checked?'ask':'direct';syncTx()};
+$('txWho').onchange=syncTx;
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='dwSel'){const v=Number(e.target.value);S.dwView=v;renderD()}});$('txAsk').onchange=()=>{S.txAppr=$('txAsk').checked?'ask':'direct';syncTx()};
 $('txForm').addEventListener('click',e=>{const k=e.target.closest('[data-txk]');if(k){S.txk=k.dataset.txk;if(S.txk==='qatta'&&!$('txAmt').value)$('txAmt').value=dueOf(mk(new Date()))||'';syncTx();return}
   const c=e.target.closest('[data-chip]');if(c){$('txNote').value=c.dataset.chip;syncTx()}});
 $('txNote').addEventListener('input',()=>document.querySelectorAll('#txChips button').forEach(b=>b.classList.toggle('on',b.dataset.chip===$('txNote').value.trim())));
