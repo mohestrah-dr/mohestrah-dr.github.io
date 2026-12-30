@@ -687,13 +687,13 @@ function renderD(){
   if(!st.members.length){el.innerHTML='';return}
   const cur=dwAt(today);
   if(!cur){el.innerHTML='<div class="card"><p class="warn">تعذّر بناء جدول الدورية.</p></div>';return}
-  const nx0=dwAt(addDays(cur.week,7)),nxt=nx0&&nx0.c===cur.c?nx0:null; // the next round stays hidden until this one ends
-  const show=dwDone(cur)?nxt:cur;
+  // once this week's dinner is over, the card moves to next week; after the last dinner of a round that is the new round
+  const nx0=dwAt(addDays(cur.week,7)),show=dwDone(cur)?nx0:cur;
   let h='';
   if(st.isAdmin&&!P){const rq=dwReqs().filter(r=>r.s==='pending');for(const r of rq){const n=dwAt(addDays(r.wk,7)),to=n&&n.c===r.x.c?'وتنتقل إلى '+esc(nameOf(n.chef)):'وتكون دوريته الأسبوع القادم';h+='<div class="alertb"><span>'+esc(nameOf(r.x.chef))+' طلب تأجيل دوريته ('+fmtDay(r.wk)+')، '+to+'.</span><span class="row" style="margin:0"><button class="pri" data-dwacc="'+r.wk+'">موافقة</button><button data-dwrej="'+r.wk+'">رفض</button></span></div>'}}
-  h+=show?dwCard(show):'<div class="card"><p class="amt">انتهت دوريات الدورة '+(cur.c+1)+'. جدول الدورة القادمة يُعلن بعد انتهائها.</p></div>';
+  h+=show?dwCard(show):'<div class="card"><p class="warn">تعذّر بناء جدول الدورة القادمة.</p></div>';
   // the table of the current round (and the next one once this round is near its end)
-  const rounds=[cur.round];
+  const rounds=[show&&show.c!==cur.c?show.round:cur.round];
   for(const r of rounds){
     h+='<div class="card"><h4>جدول الدورة '+(r.c+1)+'</h4><div class="tbl"><table class="dwt"><thead><tr><th>#</th><th>الأسبوع</th><th>المعزّب</th><th>المساعد</th><th>الحالة</th><th>التقييم</th></tr></thead><tbody>';
     r.chefs.forEach((c,i)=>{const wk=dwKey(dwDay(DW1)+(r.start+i)*7*864e5),x=dwAt(wk),p=x&&dwPlan(x),rs=x?dwRatings(x):[],avg=dwAvg(rs),open=wk<=today;
